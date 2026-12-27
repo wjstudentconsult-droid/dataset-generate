@@ -1,0 +1,2983 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>เครื่องมือสร้าง Dataset จำลอง</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #d8e0ea;
+      --border-focus: #0f4c81;
+      --ink: #17202a;
+      --muted: #5b6778;
+      --brand: #0f4c81;
+      --brand-hover: #0c3d68;
+      --brand-ink: #ffffff;
+      --accent: #0284c7;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Sarabun", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: var(--space-4) var(--space-6);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .app-subtitle {
+      margin: 2px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-8);
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: var(--space-6);
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--space-4);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: var(--space-6);
+      }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-4);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .section-desc {
+      margin: 2px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .columns-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .columns-table-head {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .columns-table-head {
+        display: grid;
+        grid-template-columns: 96px 1.1fr 1.4fr 115px 130px;
+        gap: var(--space-3);
+        align-items: center;
+        padding: 10px var(--space-4);
+        background: var(--surface-subtle);
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+    }
+
+    .column-card {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      border-left: 4px solid transparent;
+      padding: 10px var(--space-4);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .column-card:last-child {
+      border-bottom: none;
+    }
+
+    .column-card.is-complete {
+      background: #f0fdf4;
+      border-left-color: #16a34a;
+    }
+
+    .column-card.is-incomplete {
+      background: #fef2f2;
+      border-left-color: #dc2626;
+    }
+
+    .column-card-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-2);
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      .column-card-header {
+        grid-template-columns: 92px 1.1fr 1.4fr 115px 130px;
+        gap: var(--space-3);
+      }
+    }
+
+    .column-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-1);
+      flex-shrink: 0;
+    }
+
+    .column-label-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brand);
+      white-space: nowrap;
+    }
+
+    .column-name-cell {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .column-name-cell.is-empty {
+      color: var(--muted);
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    .column-summary-text {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      width: fit-content;
+    }
+
+    .status-pill.complete {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-pill.incomplete {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .column-card-body {
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: var(--space-4);
+      border-radius: var(--radius-sm);
+    }
+
+    .column-card.is-collapsed .column-card-body {
+      display: none;
+    }
+
+    .column-card.is-collapsed.is-complete .column-card-header {
+      grid-template-columns: 1fr auto;
+    }
+
+    .column-card.is-collapsed.is-complete .column-label-tag,
+    .column-card.is-collapsed.is-complete .column-summary-text,
+    .column-card.is-collapsed.is-complete .status-pill {
+      display: none;
+    }
+
+    .add-column-footer {
+      margin-top: var(--space-3);
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .column-body-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-done {
+      background: #16a34a;
+      color: #ffffff;
+      padding: 8px 16px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-done:hover {
+      background: #15803d;
+    }
+
+    .btn-collapse {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .btn-collapse:hover {
+      border-color: #bcc7d6;
+      background: var(--surface-subtle);
+    }
+
+    .column-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+    }
+
+    @media (min-width: 640px) {
+      .column-grid {
+        grid-template-columns: 1.2fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label, .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14);
+    }
+
+    input[aria-invalid="true"] {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    input[aria-invalid="true"]:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+
+    .error-text {
+      font-size: 13px;
+      color: var(--danger);
+      margin: 0;
+    }
+
+    .type-toggle {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .type-toggle.three-cols {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .type-btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .type-btn:hover {
+      color: var(--ink);
+    }
+
+    .type-btn.active {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .type-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .config-box {
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px dashed var(--border);
+    }
+
+    .text-options-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: var(--space-2);
+      margin-bottom: var(--space-2);
+    }
+
+    .text-option-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .stats-panel {
+      margin-top: var(--space-4);
+      padding: var(--space-4);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+    }
+
+    .stats-toggle-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+      cursor: pointer;
+    }
+
+    .stats-toggle-row input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .stats-config-grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px dashed var(--border);
+    }
+
+    .stats-subcard {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+    }
+
+    .stats-subcard-title {
+      margin: 0 0 var(--space-3);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .stats-subgrid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    @media (min-width: 640px) {
+      .stats-subgrid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .x-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .corr-predictor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      flex-wrap: wrap;
+    }
+
+    .group-select-sig-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .group-select-sig-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .x-check-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .x-check-chip input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .mra-predictors-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .mra-predictor-row {
+      display: grid;
+      grid-template-columns: 1fr 126px 96px 96px;
+      gap: var(--space-2);
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+    }
+
+    @media (max-width: 600px) {
+      .mra-predictor-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mra-sig-toggle {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mra-sig-btn {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mra-sig-btn.active-sig {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .mra-sig-btn.active-nsig {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .mra-sig-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .mra-predictor-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mra-predictor-check input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--brand);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .mra-coef-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mra-coef-field span {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mra-coef-field input[type="number"] {
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+
+    .stats-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .stats-summary-box {
+      margin-top: var(--space-4);
+      padding: var(--space-4);
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      border-radius: var(--radius-sm);
+    }
+
+    .stats-summary-title {
+      margin: 0 0 var(--space-2);
+      font-size: 14px;
+      font-weight: 700;
+      color: #0c4a6e;
+    }
+
+    .stats-summary-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sig-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #dcfce7;
+      color: #166534;
+      margin-left: 6px;
+    }
+
+    .nsig-badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #fef3c7;
+      color: #92400e;
+      margin-left: 6px;
+    }
+
+    .range-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+      border-color: #bcc7d6;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--danger);
+      border-color: transparent;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .btn-icon {
+      padding: 8px 11px;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: var(--space-6) 0;
+    }
+
+    .row-count-section {
+      max-width: 320px;
+    }
+
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      margin-top: var(--space-6);
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: var(--space-8) var(--space-4);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+
+    .empty-state p {
+      margin: 0 0 var(--space-3);
+    }
+
+    .form-alert {
+      margin-top: var(--space-4);
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius-sm);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      font-size: 14px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: var(--space-4);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    thead th {
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-weight: 600;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .num-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row-index {
+      color: var(--muted);
+      width: 56px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1 class="app-title">เครื่องมือสร้าง Dataset จำลอง</h1>
+        <p class="app-subtitle">กำหนดโครงสร้างคอลัมน์ สุ่มข้อมูลตัวอย่าง และดาวน์โหลดเป็นไฟล์ Excel</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Criteria Configuration View -->
+    <section id="criteria-view" class="card" aria-labelledby="criteria-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="criteria-heading" class="section-title">1. กำหนดคอลัมน์และหลักเกณฑ์ข้อมูล</h2>
+          <p class="section-desc">ตั้งชื่อคอลัมน์ เลือกประเภทข้อมูล (ตัวอักษรหรือตัวเลข) คลิกที่หัวคอลัมน์เพื่อย่อ/ขยายได้</p>
+        </div>
+        <div class="actions-group">
+          <button type="button" id="toggle-collapse-all-btn" class="btn btn-secondary btn-sm">พับทั้งหมด</button>
+          <button type="button" id="add-column-btn" class="btn btn-secondary">+ เพิ่มคอลัมน์</button>
+        </div>
+      </div>
+
+      <div id="columns-container" class="columns-list"></div>
+      <div id="add-column-footer" class="add-column-footer">
+        <button type="button" id="add-column-bottom-btn" class="btn btn-secondary">+ เพิ่มคอลัมน์</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row-count-section">
+        <div class="field">
+          <label for="row-count-input">2. จำนวนแถวทั้งหมดของ Dataset</label>
+          <input type="number" id="row-count-input" min="1" step="1" placeholder="เช่น 100">
+          <p id="row-count-error" class="error-text hidden"></p>
+        </div>
+      </div>
+
+      <div class="stats-panel">
+        <label class="stats-toggle-row" for="stats-mode-checkbox">
+          <input type="checkbox" id="stats-mode-checkbox">
+          <div>
+            <span class="field-label">3. สร้างความสัมพันธ์ทางสถิติ (สำหรับทดสอบ t-test, One-Way ANOVA, Correlation, Multiple Regression ให้ Significant)</span>
+            <p class="stats-note">เมื่อเปิดใช้งาน ระบบจะสร้างความสัมพันธ์เชิงเส้นและผลต่างระหว่างกลุ่มให้กับตัวแปรตาม (Y) แทนการสุ่มแยกอิสระ</p>
+          </div>
+        </label>
+
+        <div id="stats-config-container" class="stats-config-grid hidden">
+          <!-- 1. t-test / One-Way ANOVA -->
+          <div class="stats-subcard">
+            <h3 class="stats-subcard-title">เปรียบเทียบค่าเฉลี่ย (t-test / One-Way ANOVA)</h3>
+            <div class="stats-subgrid">
+              <div class="field">
+                <label for="stats-y-select">ตัวแปรตาม (Y - คอลัมน์ตัวเลข)</label>
+                <select id="stats-y-select"></select>
+              </div>
+              <div class="field">
+                <span class="field-label">ระดับนัยสำคัญ (Significant)</span>
+                <div class="type-toggle three-cols" role="group" aria-label="ระดับความแรงของความแตกต่างกลุ่ม">
+                  <button type="button" id="strength-low-btn" class="type-btn">ต่ำ</button>
+                  <button type="button" id="strength-medium-btn" class="type-btn">กลาง</button>
+                  <button type="button" id="strength-high-btn" class="type-btn active">สูง</button>
+                </div>
+              </div>
+              <div class="field" style="grid-column: 1 / -1;">
+                <span class="field-label">ตัวแปรสำหรับ t-test (ตรวจจับคอลัมน์ตัวอักษรที่มี 2 กลุ่มอัตโนมัติ)</span>
+                <div id="ttest-vars-container" class="x-check-list"></div>
+              </div>
+              <div class="field" style="grid-column: 1 / -1;">
+                <span class="field-label">ตัวแปรสำหรับ One-Way ANOVA (ตรวจจับคอลัมน์ตัวอักษรที่มี 3 กลุ่มขึ้นไปอัตโนมัติ)</span>
+                <div id="anova-vars-container" class="x-check-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Correlation -->
+          <div class="stats-subcard">
+            <h3 class="stats-subcard-title">การวิเคราะห์สหสัมพันธ์ (Correlation)</h3>
+            <div class="stats-subgrid">
+              <div class="field">
+                <label for="corr-y-select">ตัวแปรตาม (Y - คอลัมน์ตัวเลข)</label>
+                <select id="corr-y-select"></select>
+              </div>
+              <div class="field">
+                <span class="field-label">ระดับค่า R</span>
+                <div class="type-toggle three-cols" role="group" aria-label="ระดับค่า R">
+                  <button type="button" id="corr-r-low-btn" class="type-btn">ต่ำ</button>
+                  <button type="button" id="corr-r-medium-btn" class="type-btn">กลาง</button>
+                  <button type="button" id="corr-r-high-btn" class="type-btn active">สูง</button>
+                </div>
+              </div>
+              <div class="field" style="grid-column: 1 / -1;">
+                <span class="field-label">ตัวแปรอิสระ (X - เลือกได้ 1 ตัวหรือหลายตัว)</span>
+                <div id="corr-x-container" class="x-check-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. MRA -->
+          <div class="stats-subcard">
+            <h3 class="stats-subcard-title">การวิเคราะห์ถดถอยพหุคูณ (MRA - Multiple Regression)</h3>
+            <div class="stats-subgrid">
+              <div class="field">
+                <label for="mra-y-select">ตัวแปรตาม (Y - คอลัมน์ตัวเลข)</label>
+                <select id="mra-y-select"></select>
+              </div>
+              <div class="field">
+                <span class="field-label">ระดับค่า R²</span>
+                <div class="type-toggle three-cols" role="group" aria-label="ระดับค่า R กำลังสอง">
+                  <button type="button" id="mra-r2-low-btn" class="type-btn">ต่ำ</button>
+                  <button type="button" id="mra-r2-medium-btn" class="type-btn">กลาง</button>
+                  <button type="button" id="mra-r2-high-btn" class="type-btn active">สูง</button>
+                </div>
+              </div>
+              <div class="field" style="grid-column: 1 / -1;">
+                <span class="field-label">ตัวแปรอิสระ (X₁, X₂, ...) พร้อมกำหนดค่า B และ Beta (เว้นว่างได้เพื่อสุ่มอัตโนมัติ)</span>
+                <div id="mra-x-container" class="mra-predictors-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="form-error-banner" class="form-alert hidden" role="alert"></div>
+
+      <div class="actions-bar">
+        <button type="button" id="reset-criteria-btn" class="btn btn-secondary">Reset หน้า</button>
+        <button type="button" id="process-btn" class="btn btn-primary">ประมวลผลข้อมูล</button>
+      </div>
+    </section>
+
+    <!-- Results Preview View -->
+    <section id="results-view" class="card hidden" aria-labelledby="results-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="results-heading" class="section-title">ตารางตัวอย่างข้อมูล (10 แถว)</h2>
+          <p id="results-subtitle" class="section-desc"></p>
+        </div>
+        <div class="actions-group">
+          <button type="button" id="download-excel-btn" class="btn btn-primary">ดาวน์โหลดไฟล์ Excel</button>
+        </div>
+      </div>
+
+      <div id="stats-summary-box" class="stats-summary-box hidden"></div>
+
+      <div class="table-wrapper">
+        <table id="preview-table">
+          <thead id="preview-thead"></thead>
+          <tbody id="preview-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions-bar">
+        <button type="button" id="reset-results-btn" class="btn btn-secondary">Reset หน้า</button>
+        <button type="button" id="back-to-criteria-btn" class="btn btn-secondary">กลับไปกำหนดหลักเกณฑ์ใหม่</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      let nextColId = 1;
+      let columns = [];
+      let rowCount = '';
+      let generatedDataset = [];
+      let generatedHeaders = [];
+      let generatedColumnTypes = [];
+      let statsMode = {
+        enabled: false,
+        yColId: '',
+        tTestVars: {},
+        anovaVars: {},
+        strength: 'high',
+        corr: {
+          yColId: '',
+          predictors: {},
+          rLevel: 'high'
+        },
+        mra: {
+          yColId: '',
+          r2Level: 'high',
+          predictors: {}
+        }
+      };
+
+      const criteriaView = document.getElementById('criteria-view');
+      const resultsView = document.getElementById('results-view');
+      const columnsContainer = document.getElementById('columns-container');
+      const addColumnBtn = document.getElementById('add-column-btn');
+      const addColumnFooter = document.getElementById('add-column-footer');
+      const addColumnBottomBtn = document.getElementById('add-column-bottom-btn');
+      const toggleCollapseAllBtn = document.getElementById('toggle-collapse-all-btn');
+      const rowCountInput = document.getElementById('row-count-input');
+      const rowCountError = document.getElementById('row-count-error');
+      const formErrorBanner = document.getElementById('form-error-banner');
+      const processBtn = document.getElementById('process-btn');
+      const resetCriteriaBtn = document.getElementById('reset-criteria-btn');
+      const resetResultsBtn = document.getElementById('reset-results-btn');
+      const backToCriteriaBtn = document.getElementById('back-to-criteria-btn');
+      const downloadExcelBtn = document.getElementById('download-excel-btn');
+      const resultsSubtitle = document.getElementById('results-subtitle');
+      const previewThead = document.getElementById('preview-thead');
+      const previewTbody = document.getElementById('preview-tbody');
+      const statsModeCheckbox = document.getElementById('stats-mode-checkbox');
+      const statsConfigContainer = document.getElementById('stats-config-container');
+      const statsYSelect = document.getElementById('stats-y-select');
+      const tTestVarsContainer = document.getElementById('ttest-vars-container');
+      const anovaVarsContainer = document.getElementById('anova-vars-container');
+      const strengthLowBtn = document.getElementById('strength-low-btn');
+      const strengthMediumBtn = document.getElementById('strength-medium-btn');
+      const strengthHighBtn = document.getElementById('strength-high-btn');
+      const corrYSelect = document.getElementById('corr-y-select');
+      const corrXContainer = document.getElementById('corr-x-container');
+      const corrRLowBtn = document.getElementById('corr-r-low-btn');
+      const corrRMediumBtn = document.getElementById('corr-r-medium-btn');
+      const corrRHighBtn = document.getElementById('corr-r-high-btn');
+      const mraYSelect = document.getElementById('mra-y-select');
+      const mraXContainer = document.getElementById('mra-x-container');
+      const mraR2LowBtn = document.getElementById('mra-r2-low-btn');
+      const mraR2MediumBtn = document.getElementById('mra-r2-medium-btn');
+      const mraR2HighBtn = document.getElementById('mra-r2-high-btn');
+      const statsSummaryBox = document.getElementById('stats-summary-box');
+
+      function createDefaultColumn() {
+        return {
+          id: nextColId++,
+          name: '',
+          type: 'text',
+          distribution: 'uniform',
+          collapsed: false,
+          textValues: [''],
+          rangeText: '',
+          min: '',
+          max: '',
+          errors: {}
+        };
+      }
+
+      function parseNumberRange(str) {
+        const match = String(str || '').match(/^\s*(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (!match) return null;
+        const minStr = match[1];
+        const maxStr = match[2];
+        const minNum = Number(minStr);
+        const maxNum = Number(maxStr);
+        if (Number.isNaN(minNum) || Number.isNaN(maxNum)) return null;
+        return { minStr, maxStr, minNum, maxNum };
+      }
+
+      function isColumnComplete(col) {
+        if (col.name.trim() === '') return false;
+        if (col.type === 'text') {
+          return col.textValues.some((v) => v.trim() !== '');
+        }
+        const parsed = parseNumberRange(col.rangeText);
+        return parsed !== null && parsed.minNum <= parsed.maxNum;
+      }
+
+      function getColumnSummaryText(col) {
+        if (col.type === 'text') {
+          const count = col.textValues.filter((v) => v.trim() !== '').length;
+          return `ตัวอักษร (${count} รายการ)`;
+        }
+        const parsed = parseNumberRange(col.rangeText);
+        const rangeStr = parsed ? `${parsed.minStr}–${parsed.maxStr}` : 'ยังไม่ระบุช่วง';
+        const distStr = col.distribution === 'normal' ? 'เส้นโค้งปกติ' : 'ไม่เป็นเส้นโค้งปกติ';
+        return `ตัวเลข (${rangeStr}, ${distStr})`;
+      }
+
+      function updateCollapseAllButton() {
+        if (columns.length === 0) {
+          toggleCollapseAllBtn.classList.add('hidden');
+          return;
+        }
+        toggleCollapseAllBtn.classList.remove('hidden');
+        const allCollapsed = columns.every((c) => c.collapsed);
+        toggleCollapseAllBtn.textContent = allCollapsed ? 'ขยายทั้งหมด' : 'พับทั้งหมด';
+      }
+
+      function renderGroupVarsList(containerEl, candidateCols, storeMap, emptyMessage) {
+        containerEl.innerHTML = '';
+        if (candidateCols.length === 0) {
+          const note = document.createElement('p');
+          note.className = 'stats-note';
+          note.textContent = emptyMessage;
+          containerEl.appendChild(note);
+          return;
+        }
+
+        candidateCols.forEach(({ col, groupCount }) => {
+          const idStr = String(col.id);
+          const idx = columns.indexOf(col) + 1;
+          if (!storeMap[idStr]) {
+            storeMap[idStr] = { enabled: true, sig: true };
+          }
+          const pref = storeMap[idStr];
+
+          const row = document.createElement('div');
+          row.className = 'corr-predictor-row';
+
+          const checkLabel = document.createElement('label');
+          checkLabel.className = 'mra-predictor-check';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = pref.enabled;
+
+          const baseName = col.name.trim() || `คอลัมน์ที่ ${idx}`;
+          const span = document.createElement('span');
+          span.textContent = `${baseName} (${groupCount} กลุ่ม)`;
+          checkLabel.appendChild(cb);
+          checkLabel.appendChild(span);
+
+          const sigToggle = document.createElement('div');
+          sigToggle.className = 'mra-sig-toggle';
+          sigToggle.setAttribute('role', 'group');
+          sigToggle.setAttribute('aria-label', `เลือก Sig หรือไม่ Sig สำหรับ ${baseName}`);
+
+          const sigBtn = document.createElement('button');
+          sigBtn.type = 'button';
+          sigBtn.className = `mra-sig-btn${pref.sig ? ' active-sig' : ''}`;
+          sigBtn.textContent = 'Sig';
+
+          const nsigBtn = document.createElement('button');
+          nsigBtn.type = 'button';
+          nsigBtn.className = `mra-sig-btn${!pref.sig ? ' active-nsig' : ''}`;
+          nsigBtn.textContent = 'ไม่ Sig';
+
+          sigToggle.appendChild(sigBtn);
+          sigToggle.appendChild(nsigBtn);
+
+          function syncRow() {
+            sigBtn.disabled = !pref.enabled;
+            nsigBtn.disabled = !pref.enabled;
+            sigBtn.className = `mra-sig-btn${pref.sig ? ' active-sig' : ''}`;
+            nsigBtn.className = `mra-sig-btn${!pref.sig ? ' active-nsig' : ''}`;
+          }
+
+          cb.addEventListener('change', (e) => {
+            pref.enabled = e.target.checked;
+            syncRow();
+          });
+
+          sigBtn.addEventListener('click', () => {
+            pref.sig = true;
+            syncRow();
+          });
+
+          nsigBtn.addEventListener('click', () => {
+            pref.sig = false;
+            syncRow();
+          });
+
+          syncRow();
+
+          row.appendChild(checkLabel);
+          row.appendChild(sigToggle);
+          containerEl.appendChild(row);
+        });
+      }
+
+      function populateNumericYSelect(selectEl, numCols, selectedId, allowEmptyLabel) {
+        selectEl.innerHTML = '';
+        if (allowEmptyLabel) {
+          const noneOpt = document.createElement('option');
+          noneOpt.value = '';
+          noneOpt.textContent = allowEmptyLabel;
+          selectEl.appendChild(noneOpt);
+        }
+        if (numCols.length === 0) {
+          if (!allowEmptyLabel) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'ไม่มีคอลัมน์ตัวเลข (กรุณาเพิ่มคอลัมน์ตัวเลข)';
+            selectEl.appendChild(opt);
+          }
+          selectEl.value = '';
+          return '';
+        }
+        numCols.forEach((c) => {
+          const idx = columns.indexOf(c) + 1;
+          const opt = document.createElement('option');
+          opt.value = String(c.id);
+          opt.textContent = c.name.trim() ? `${c.name.trim()} (คอลัมน์ที่ ${idx})` : `คอลัมน์ที่ ${idx}`;
+          selectEl.appendChild(opt);
+        });
+        if (selectedId && numCols.some((c) => String(c.id) === String(selectedId))) {
+          selectEl.value = String(selectedId);
+          return String(selectedId);
+        }
+        if (!allowEmptyLabel) {
+          const fallbackId = String(numCols[numCols.length - 1].id);
+          selectEl.value = fallbackId;
+          return fallbackId;
+        }
+        selectEl.value = '';
+        return '';
+      }
+
+      function renderCorrXCheckboxes(numCols) {
+        corrXContainer.innerHTML = '';
+        const candidateCols = numCols.filter((c) => String(c.id) !== String(statsMode.corr.yColId));
+        if (!statsMode.corr.yColId || candidateCols.length === 0) {
+          const note = document.createElement('p');
+          note.className = 'stats-note';
+          note.textContent = !statsMode.corr.yColId
+            ? 'เลือกตัวแปรตาม (Y) สำหรับ Correlation ก่อน'
+            : 'ต้องมีคอลัมน์ตัวเลขอย่างน้อย 2 คอลัมน์เพื่อเลือกตัวแปรอิสระ (X)';
+          corrXContainer.appendChild(note);
+          return;
+        }
+
+        candidateCols.forEach((c) => {
+          const idStr = String(c.id);
+          const idx = columns.indexOf(c) + 1;
+          if (!statsMode.corr.predictors[idStr]) {
+            statsMode.corr.predictors[idStr] = { enabled: true, sig: true };
+          }
+          const pred = statsMode.corr.predictors[idStr];
+
+          const row = document.createElement('div');
+          row.className = 'corr-predictor-row';
+
+          const checkLabel = document.createElement('label');
+          checkLabel.className = 'mra-predictor-check';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = pred.enabled;
+
+          const span = document.createElement('span');
+          span.textContent = c.name.trim() || `คอลัมน์ที่ ${idx}`;
+          checkLabel.appendChild(cb);
+          checkLabel.appendChild(span);
+
+          const sigToggle = document.createElement('div');
+          sigToggle.className = 'mra-sig-toggle';
+          sigToggle.setAttribute('role', 'group');
+          sigToggle.setAttribute('aria-label', `เลือก Sig หรือไม่ Sig สำหรับ Correlation ของ ${span.textContent}`);
+
+          const sigBtn = document.createElement('button');
+          sigBtn.type = 'button';
+          sigBtn.className = `mra-sig-btn${pred.sig ? ' active-sig' : ''}`;
+          sigBtn.textContent = 'Sig';
+
+          const nsigBtn = document.createElement('button');
+          nsigBtn.type = 'button';
+          nsigBtn.className = `mra-sig-btn${!pred.sig ? ' active-nsig' : ''}`;
+          nsigBtn.textContent = 'ไม่ Sig';
+
+          sigToggle.appendChild(sigBtn);
+          sigToggle.appendChild(nsigBtn);
+
+          function syncCorrRow() {
+            sigBtn.disabled = !pred.enabled;
+            nsigBtn.disabled = !pred.enabled;
+            sigBtn.className = `mra-sig-btn${pred.sig ? ' active-sig' : ''}`;
+            nsigBtn.className = `mra-sig-btn${!pred.sig ? ' active-nsig' : ''}`;
+          }
+
+          cb.addEventListener('change', (e) => {
+            pred.enabled = e.target.checked;
+            syncCorrRow();
+          });
+
+          sigBtn.addEventListener('click', () => {
+            pred.sig = true;
+            syncCorrRow();
+          });
+
+          nsigBtn.addEventListener('click', () => {
+            pred.sig = false;
+            syncCorrRow();
+          });
+
+          syncCorrRow();
+
+          row.appendChild(checkLabel);
+          row.appendChild(sigToggle);
+          corrXContainer.appendChild(row);
+        });
+      }
+
+      function renderMraPredictors(numCols) {
+        mraXContainer.innerHTML = '';
+        const candidateCols = numCols.filter((c) => String(c.id) !== String(statsMode.mra.yColId));
+        if (!statsMode.mra.yColId || candidateCols.length === 0) {
+          const note = document.createElement('p');
+          note.className = 'stats-note';
+          note.textContent = !statsMode.mra.yColId
+            ? 'เลือกตัวแปรตาม (Y) สำหรับ MRA ก่อน'
+            : 'ต้องมีคอลัมน์ตัวเลขอย่างน้อย 2 คอลัมน์เพื่อเลือกตัวแปรอิสระ (X₁, X₂, ...)';
+          mraXContainer.appendChild(note);
+          return;
+        }
+
+        candidateCols.forEach((c) => {
+          const idStr = String(c.id);
+          const idx = columns.indexOf(c) + 1;
+          if (!statsMode.mra.predictors[idStr]) {
+            statsMode.mra.predictors[idStr] = { enabled: true, sig: true, b: '', beta: '' };
+          }
+          const pred = statsMode.mra.predictors[idStr];
+          if (typeof pred.sig !== 'boolean') pred.sig = true;
+
+          const row = document.createElement('div');
+          row.className = 'mra-predictor-row';
+
+          const checkLabel = document.createElement('label');
+          checkLabel.className = 'mra-predictor-check';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = pred.enabled;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = c.name.trim() || `คอลัมน์ที่ ${idx}`;
+          checkLabel.appendChild(cb);
+          checkLabel.appendChild(nameSpan);
+
+          const sigToggle = document.createElement('div');
+          sigToggle.className = 'mra-sig-toggle';
+          sigToggle.setAttribute('role', 'group');
+          sigToggle.setAttribute('aria-label', `เลือก Sig หรือไม่ Sig สำหรับ ${nameSpan.textContent}`);
+
+          const sigBtn = document.createElement('button');
+          sigBtn.type = 'button';
+          sigBtn.className = `mra-sig-btn${pred.sig ? ' active-sig' : ''}`;
+          sigBtn.textContent = 'Sig';
+
+          const nsigBtn = document.createElement('button');
+          nsigBtn.type = 'button';
+          nsigBtn.className = `mra-sig-btn${!pred.sig ? ' active-nsig' : ''}`;
+          nsigBtn.textContent = 'ไม่ Sig';
+
+          sigToggle.appendChild(sigBtn);
+          sigToggle.appendChild(nsigBtn);
+
+          const bField = document.createElement('div');
+          bField.className = 'mra-coef-field';
+          const bLabel = document.createElement('span');
+          bLabel.textContent = 'ค่า B';
+          const bInput = document.createElement('input');
+          bInput.type = 'number';
+          bInput.step = 'any';
+          bInput.value = pred.b;
+          bInput.addEventListener('input', (e) => {
+            pred.b = e.target.value;
+          });
+          bField.appendChild(bLabel);
+          bField.appendChild(bInput);
+
+          const betaField = document.createElement('div');
+          betaField.className = 'mra-coef-field';
+          const betaLabel = document.createElement('span');
+          betaLabel.textContent = 'ค่า Beta (β)';
+          const betaInput = document.createElement('input');
+          betaInput.type = 'number';
+          betaInput.step = 'any';
+          betaInput.value = pred.beta;
+          betaInput.addEventListener('input', (e) => {
+            pred.beta = e.target.value;
+          });
+          betaField.appendChild(betaLabel);
+          betaField.appendChild(betaInput);
+
+          function syncRowControls() {
+            const canEditCoefs = pred.enabled && pred.sig;
+            sigBtn.disabled = !pred.enabled;
+            nsigBtn.disabled = !pred.enabled;
+            sigBtn.className = `mra-sig-btn${pred.sig ? ' active-sig' : ''}`;
+            nsigBtn.className = `mra-sig-btn${!pred.sig ? ' active-nsig' : ''}`;
+            bInput.disabled = !canEditCoefs;
+            betaInput.disabled = !canEditCoefs;
+            bInput.placeholder = pred.sig ? 'อัตโนมัติ' : 'ใกล้ 0';
+            betaInput.placeholder = pred.sig ? 'อัตโนมัติ' : 'ใกล้ 0';
+          }
+
+          cb.addEventListener('change', (e) => {
+            pred.enabled = e.target.checked;
+            syncRowControls();
+          });
+
+          sigBtn.addEventListener('click', () => {
+            pred.sig = true;
+            syncRowControls();
+          });
+
+          nsigBtn.addEventListener('click', () => {
+            pred.sig = false;
+            syncRowControls();
+          });
+
+          syncRowControls();
+
+          row.appendChild(checkLabel);
+          row.appendChild(sigToggle);
+          row.appendChild(bField);
+          row.appendChild(betaField);
+          mraXContainer.appendChild(row);
+        });
+      }
+
+      function syncStatsSelectors() {
+        const numCols = columns.filter((c) => c.type === 'number');
+        const textCols = columns.filter((c) => c.type === 'text');
+
+        // Sync t-test/ANOVA Y select
+        statsMode.yColId = populateNumericYSelect(statsYSelect, numCols, statsMode.yColId, null);
+
+        // Auto-detect text columns with 2 groups (t-test) vs 3+ groups (One-Way ANOVA)
+        const tTestCandidates = [];
+        const anovaCandidates = [];
+        textCols.forEach((c) => {
+          const groupCount = new Set(c.textValues.map((v) => v.trim()).filter((v) => v !== '')).size;
+          if (groupCount === 2) {
+            tTestCandidates.push({ col: c, groupCount });
+          } else if (groupCount >= 3) {
+            anovaCandidates.push({ col: c, groupCount });
+          }
+        });
+
+        renderGroupVarsList(
+          tTestVarsContainer,
+          tTestCandidates,
+          statsMode.tTestVars,
+          'ยังไม่มีคอลัมน์ตัวอักษรที่มี 2 กลุ่ม (t-test ต้องมีข้อมูล 2 กลุ่ม)'
+        );
+        renderGroupVarsList(
+          anovaVarsContainer,
+          anovaCandidates,
+          statsMode.anovaVars,
+          'ยังไม่มีคอลัมน์ตัวอักษรที่มี 3 กลุ่มขึ้นไป (One-Way ANOVA ต้องมีข้อมูล 3 กลุ่มขึ้นไป)'
+        );
+
+        // Sync Correlation Y & X
+        statsMode.corr.yColId = populateNumericYSelect(
+          corrYSelect,
+          numCols,
+          statsMode.corr.yColId,
+          'ไม่ใช้ (ข้าม Correlation)'
+        );
+        renderCorrXCheckboxes(numCols);
+
+        // Sync MRA Y & X (with B / Beta)
+        statsMode.mra.yColId = populateNumericYSelect(
+          mraYSelect,
+          numCols,
+          statsMode.mra.yColId,
+          'ไม่ใช้ (ข้าม MRA)'
+        );
+        renderMraPredictors(numCols);
+      }
+
+      function resetAll() {
+        nextColId = 1;
+        columns = [
+          createDefaultColumn()
+        ];
+        rowCount = '';
+        rowCountInput.value = '';
+        rowCountInput.removeAttribute('aria-invalid');
+        rowCountError.textContent = '';
+        rowCountError.classList.add('hidden');
+        formErrorBanner.textContent = '';
+        formErrorBanner.classList.add('hidden');
+        statsMode = {
+          enabled: false,
+          yColId: '',
+          tTestVars: {},
+          anovaVars: {},
+          strength: 'high',
+          corr: {
+            yColId: '',
+            predictors: {},
+            rLevel: 'high'
+          },
+          mra: {
+            yColId: '',
+            r2Level: 'high',
+            predictors: {}
+          }
+        };
+        statsModeCheckbox.checked = false;
+        statsConfigContainer.classList.add('hidden');
+        setStrength('high');
+        setCorrRLevel('high');
+        setMraR2Level('high');
+        statsSummaryBox.classList.add('hidden');
+        statsSummaryBox.innerHTML = '';
+        generatedDataset = [];
+        generatedHeaders = [];
+        generatedColumnTypes = [];
+        resultsView.classList.add('hidden');
+        criteriaView.classList.remove('hidden');
+        renderColumns();
+      }
+
+      function renderColumns() {
+        columnsContainer.innerHTML = '';
+        updateCollapseAllButton();
+        syncStatsSelectors();
+        addColumnFooter.classList.toggle('hidden', columns.length === 0);
+
+        if (columns.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = '<p>ยังไม่มีคอลัมน์ใน Dataset กรุณาเพิ่มอย่างน้อย 1 คอลัมน์</p>';
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn btn-secondary';
+          addBtn.textContent = '+ เพิ่มคอลัมน์';
+          addBtn.addEventListener('click', () => {
+            columns.push(createDefaultColumn());
+            renderColumns();
+          });
+          empty.appendChild(addBtn);
+          columnsContainer.appendChild(empty);
+          return;
+        }
+
+        const tableHead = document.createElement('div');
+        tableHead.className = 'columns-table-head';
+        tableHead.innerHTML =
+          '<span>ลำดับ</span>' +
+          '<span>ชื่อคอลัมน์</span>' +
+          '<span>รูปแบบและเงื่อนไข</span>' +
+          '<span>สถานะ</span>' +
+          '<span style="text-align: right;">จัดการ</span>';
+        columnsContainer.appendChild(tableHead);
+
+        columns.forEach((col, index) => {
+          const complete = isColumnComplete(col);
+          const card = document.createElement('div');
+          card.className = `column-card ${complete ? 'is-complete' : 'is-incomplete'}${col.collapsed ? ' is-collapsed' : ''}`;
+
+          // Table-row Header
+          const header = document.createElement('div');
+          header.className = 'column-card-header';
+
+          const tag = document.createElement('span');
+          tag.className = 'column-label-tag';
+          tag.textContent = `คอลัมน์ที่ ${index + 1}`;
+
+          const nameCell = document.createElement('span');
+          nameCell.className = `column-name-cell${col.name.trim() === '' ? ' is-empty' : ''}`;
+          nameCell.textContent = col.name.trim() || 'ยังไม่ระบุชื่อคอลัมน์';
+
+          const summarySpan = document.createElement('span');
+          summarySpan.className = 'column-summary-text';
+          summarySpan.textContent = getColumnSummaryText(col);
+
+          const statusPill = document.createElement('span');
+          statusPill.className = `status-pill ${complete ? 'complete' : 'incomplete'}`;
+          statusPill.textContent = complete ? 'เสร็จเรียบร้อย' : 'ยังกรอกไม่ครบ';
+
+          const headerActions = document.createElement('div');
+          headerActions.className = 'column-card-actions';
+
+          const collapseBtn = document.createElement('button');
+          collapseBtn.type = 'button';
+          collapseBtn.className = 'btn btn-collapse';
+          collapseBtn.textContent = col.collapsed ? 'แก้ไข' : 'ย่อ';
+          collapseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            col.collapsed = !col.collapsed;
+            renderColumns();
+          });
+
+          const delColBtn = document.createElement('button');
+          delColBtn.type = 'button';
+          delColBtn.className = 'btn btn-danger-ghost';
+          delColBtn.textContent = 'ลบ';
+          delColBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            columns = columns.filter((c) => c.id !== col.id);
+            formErrorBanner.classList.add('hidden');
+            renderColumns();
+          });
+
+          headerActions.appendChild(collapseBtn);
+          headerActions.appendChild(delColBtn);
+
+          header.appendChild(tag);
+          header.appendChild(nameCell);
+          header.appendChild(summarySpan);
+          header.appendChild(statusPill);
+          header.appendChild(headerActions);
+          header.addEventListener('click', () => {
+            col.collapsed = !col.collapsed;
+            renderColumns();
+          });
+          card.appendChild(header);
+
+          // Collapsible body
+          const body = document.createElement('div');
+          body.className = 'column-card-body';
+
+          const bodyFooter = document.createElement('div');
+          bodyFooter.className = `column-body-footer${complete ? '' : ' hidden'}`;
+
+          const doneBtn = document.createElement('button');
+          doneBtn.type = 'button';
+          doneBtn.className = 'btn btn-done';
+          doneBtn.textContent = 'เสร็จเรียบร้อย';
+          doneBtn.addEventListener('click', () => {
+            col.collapsed = true;
+            renderColumns();
+          });
+          bodyFooter.appendChild(doneBtn);
+
+          function refreshCardState() {
+            const nowComplete = isColumnComplete(col);
+            card.classList.toggle('is-complete', nowComplete);
+            card.classList.toggle('is-incomplete', !nowComplete);
+            statusPill.className = `status-pill ${nowComplete ? 'complete' : 'incomplete'}`;
+            statusPill.textContent = nowComplete ? 'เสร็จเรียบร้อย' : 'ยังกรอกไม่ครบ';
+            nameCell.textContent = col.name.trim() || 'ยังไม่ระบุชื่อคอลัมน์';
+            nameCell.className = `column-name-cell${col.name.trim() === '' ? ' is-empty' : ''}`;
+            summarySpan.textContent = getColumnSummaryText(col);
+            bodyFooter.classList.toggle('hidden', !nowComplete);
+          }
+
+          // Main grid: Name & Type
+          const grid = document.createElement('div');
+          grid.className = 'column-grid';
+
+          // Column Name field
+          const nameField = document.createElement('div');
+          nameField.className = 'field';
+          const nameLabel = document.createElement('label');
+          const nameInputId = `col-name-${col.id}`;
+          nameLabel.setAttribute('for', nameInputId);
+          nameLabel.textContent = 'ชื่อคอลัมน์';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.id = nameInputId;
+          nameInput.placeholder = `ระบุชื่อคอลัมน์ที่ ${index + 1}`;
+          nameInput.value = col.name;
+          if (col.errors.name) {
+            nameInput.setAttribute('aria-invalid', 'true');
+          }
+          nameInput.addEventListener('input', (e) => {
+            col.name = e.target.value;
+            refreshCardState();
+            syncStatsSelectors();
+            if (col.errors.name && col.name.trim() !== '') {
+              delete col.errors.name;
+              nameInput.removeAttribute('aria-invalid');
+              const errEl = nameField.querySelector('.error-text');
+              if (errEl) errEl.remove();
+            }
+          });
+
+          nameField.appendChild(nameLabel);
+          nameField.appendChild(nameInput);
+          if (col.errors.name) {
+            const err = document.createElement('p');
+            err.className = 'error-text';
+            err.textContent = col.errors.name;
+            nameField.appendChild(err);
+          }
+
+          // Column Type field
+          const typeField = document.createElement('div');
+          typeField.className = 'field';
+          const typeLabel = document.createElement('span');
+          typeLabel.className = 'field-label';
+          typeLabel.textContent = 'รูปแบบข้อมูล';
+
+          const toggle = document.createElement('div');
+          toggle.className = 'type-toggle';
+          toggle.setAttribute('role', 'group');
+          toggle.setAttribute('aria-label', `รูปแบบข้อมูลสำหรับคอลัมน์ที่ ${index + 1}`);
+
+          const textTypeBtn = document.createElement('button');
+          textTypeBtn.type = 'button';
+          textTypeBtn.className = `type-btn${col.type === 'text' ? ' active' : ''}`;
+          textTypeBtn.textContent = 'ตัวอักษร';
+          textTypeBtn.addEventListener('click', () => {
+            if (col.type !== 'text') {
+              col.type = 'text';
+              col.errors = {};
+              if (col.textValues.length === 0) col.textValues.push('');
+              renderColumns();
+            }
+          });
+
+          const numTypeBtn = document.createElement('button');
+          numTypeBtn.type = 'button';
+          numTypeBtn.className = `type-btn${col.type === 'number' ? ' active' : ''}`;
+          numTypeBtn.textContent = 'ตัวเลข';
+          numTypeBtn.addEventListener('click', () => {
+            if (col.type !== 'number') {
+              col.type = 'number';
+              col.errors = {};
+              renderColumns();
+            }
+          });
+
+          toggle.appendChild(textTypeBtn);
+          toggle.appendChild(numTypeBtn);
+          typeField.appendChild(typeLabel);
+          typeField.appendChild(toggle);
+
+          grid.appendChild(nameField);
+          grid.appendChild(typeField);
+          body.appendChild(grid);
+
+          // Config box depending on type
+          const configBox = document.createElement('div');
+          configBox.className = 'config-box';
+
+          if (col.type === 'text') {
+            const optField = document.createElement('div');
+            optField.className = 'field';
+
+            const optLabel = document.createElement('span');
+            optLabel.className = 'field-label';
+            optLabel.textContent = 'รายการตัวอักษรสำหรับสุ่มเติม';
+            optField.appendChild(optLabel);
+
+            const list = document.createElement('div');
+            list.className = 'text-options-list';
+
+            col.textValues.forEach((val, vIdx) => {
+              const row = document.createElement('div');
+              row.className = 'text-option-row';
+
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.placeholder = `ตัวอักษร / ข้อความที่ ${vIdx + 1}`;
+              input.value = val;
+              if (col.errors.textValues && val.trim() === '') {
+                input.setAttribute('aria-invalid', 'true');
+              }
+              input.addEventListener('input', (e) => {
+                col.textValues[vIdx] = e.target.value;
+                refreshCardState();
+                syncStatsSelectors();
+                if (col.errors.textValues && col.textValues.some((t) => t.trim() !== '')) {
+                  delete col.errors.textValues;
+                  input.removeAttribute('aria-invalid');
+                  const errEl = optField.querySelector('.error-text');
+                  if (errEl) errEl.remove();
+                }
+              });
+
+              const removeValBtn = document.createElement('button');
+              removeValBtn.type = 'button';
+              removeValBtn.className = 'btn btn-secondary btn-icon';
+              removeValBtn.setAttribute('aria-label', 'ลบตัวอักษรนี้');
+              removeValBtn.textContent = '×';
+              removeValBtn.disabled = col.textValues.length <= 1;
+              if (col.textValues.length <= 1) {
+                removeValBtn.style.opacity = '0.45';
+                removeValBtn.style.cursor = 'not-allowed';
+              }
+              removeValBtn.addEventListener('click', () => {
+                if (col.textValues.length > 1) {
+                  col.textValues.splice(vIdx, 1);
+                  renderColumns();
+                }
+              });
+
+              row.appendChild(input);
+              row.appendChild(removeValBtn);
+              list.appendChild(row);
+            });
+
+            optField.appendChild(list);
+
+            if (col.errors.textValues) {
+              const err = document.createElement('p');
+              err.className = 'error-text';
+              err.textContent = col.errors.textValues;
+              optField.appendChild(err);
+            }
+
+            const addTextBtn = document.createElement('button');
+            addTextBtn.type = 'button';
+            addTextBtn.className = 'btn btn-secondary btn-sm';
+            addTextBtn.style.alignSelf = 'flex-start';
+            addTextBtn.textContent = '+ เพิ่มตัวอักษร';
+            addTextBtn.addEventListener('click', () => {
+              col.textValues.push('');
+              renderColumns();
+              const inputs = columnsContainer.querySelectorAll('.column-card')[index].querySelectorAll('.text-option-row input');
+              if (inputs.length) inputs[inputs.length - 1].focus();
+            });
+
+            optField.appendChild(addTextBtn);
+            configBox.appendChild(optField);
+          } else {
+            const rangeField = document.createElement('div');
+            rangeField.className = 'field';
+            rangeField.style.maxWidth = '320px';
+
+            const rangeLabel = document.createElement('label');
+            const rangeId = `col-range-${col.id}`;
+            rangeLabel.setAttribute('for', rangeId);
+            rangeLabel.textContent = 'ช่วงตัวเลข (เริ่มต้น-สุดท้าย)';
+
+            const rangeInput = document.createElement('input');
+            rangeInput.type = 'text';
+            rangeInput.id = rangeId;
+            rangeInput.placeholder = 'เช่น 1-5 หรือ 1-100';
+            rangeInput.value = col.rangeText;
+            if (col.errors.range) {
+              rangeInput.setAttribute('aria-invalid', 'true');
+            }
+            rangeInput.addEventListener('input', (e) => {
+              col.rangeText = e.target.value;
+              const parsed = parseNumberRange(col.rangeText);
+              if (parsed && parsed.minNum <= parsed.maxNum) {
+                col.min = parsed.minStr;
+                col.max = parsed.maxStr;
+              } else {
+                col.min = '';
+                col.max = '';
+              }
+              refreshCardState();
+              if (col.errors.range) {
+                delete col.errors.range;
+                rangeInput.removeAttribute('aria-invalid');
+                const errEl = rangeField.querySelector('.error-text');
+                if (errEl) errEl.remove();
+              }
+            });
+
+            rangeField.appendChild(rangeLabel);
+            rangeField.appendChild(rangeInput);
+            if (col.errors.range) {
+              const err = document.createElement('p');
+              err.className = 'error-text';
+              err.textContent = col.errors.range;
+              rangeField.appendChild(err);
+            }
+            configBox.appendChild(rangeField);
+
+            const distField = document.createElement('div');
+            distField.className = 'field';
+            distField.style.marginTop = '12px';
+
+            const distLabel = document.createElement('span');
+            distLabel.className = 'field-label';
+            distLabel.textContent = 'ลักษณะการกระจายตัวของข้อมูล';
+
+            const distToggle = document.createElement('div');
+            distToggle.className = 'type-toggle';
+            distToggle.setAttribute('role', 'group');
+            distToggle.setAttribute('aria-label', `ลักษณะการกระจายตัวของข้อมูลสำหรับคอลัมน์ที่ ${index + 1}`);
+
+            const uniformBtn = document.createElement('button');
+            uniformBtn.type = 'button';
+            uniformBtn.className = `type-btn${col.distribution !== 'normal' ? ' active' : ''}`;
+            uniformBtn.textContent = 'ไม่เป็นเส้นโค้งปกติ';
+            uniformBtn.addEventListener('click', () => {
+              if (col.distribution !== 'uniform') {
+                col.distribution = 'uniform';
+                renderColumns();
+              }
+            });
+
+            const normalBtn = document.createElement('button');
+            normalBtn.type = 'button';
+            normalBtn.className = `type-btn${col.distribution === 'normal' ? ' active' : ''}`;
+            normalBtn.textContent = 'เส้นโค้งปกติ (Normal Curve)';
+            normalBtn.addEventListener('click', () => {
+              if (col.distribution !== 'normal') {
+                col.distribution = 'normal';
+                renderColumns();
+              }
+            });
+
+            distToggle.appendChild(uniformBtn);
+            distToggle.appendChild(normalBtn);
+            distField.appendChild(distLabel);
+            distField.appendChild(distToggle);
+            configBox.appendChild(distField);
+          }
+
+          body.appendChild(configBox);
+          body.appendChild(bodyFooter);
+          card.appendChild(body);
+          columnsContainer.appendChild(card);
+        });
+      }
+
+      function validateForm() {
+        let isValid = true;
+        formErrorBanner.classList.add('hidden');
+        formErrorBanner.textContent = '';
+
+        if (columns.length === 0) {
+          formErrorBanner.textContent = 'กรุณาเพิ่มคอลัมน์อย่างน้อย 1 คอลัมน์ก่อนประมวลผลข้อมูล';
+          formErrorBanner.classList.remove('hidden');
+          return false;
+        }
+
+        columns.forEach((col) => {
+          col.errors = {};
+          if (col.name.trim() === '') {
+            col.errors.name = 'กรุณาระบุชื่อคอลัมน์';
+            isValid = false;
+          }
+
+          if (col.type === 'text') {
+            const validItems = col.textValues.map((v) => v.trim()).filter((v) => v !== '');
+            if (validItems.length === 0) {
+              col.errors.textValues = 'กรุณากรอกตัวอักษรอย่างน้อย 1 รายการ';
+              isValid = false;
+            }
+          } else {
+            const parsed = parseNumberRange(col.rangeText);
+            if (!parsed) {
+              col.errors.range = 'กรุณาระบุช่วงตัวเลขในรูปแบบ เริ่มต้น-สุดท้าย เช่น 1-5';
+              isValid = false;
+            } else if (parsed.minNum > parsed.maxNum) {
+              col.errors.range = 'เลขเริ่มต้นต้องน้อยกว่าหรือเท่ากับเลขสุดท้าย';
+              isValid = false;
+            } else {
+              col.min = parsed.minStr;
+              col.max = parsed.maxStr;
+            }
+          }
+        });
+
+        rowCount = rowCountInput.value.trim();
+        const parsedRows = Number(rowCount);
+        if (rowCount === '' || Number.isNaN(parsedRows) || !Number.isInteger(parsedRows) || parsedRows < 1) {
+          rowCountInput.setAttribute('aria-invalid', 'true');
+          rowCountError.textContent = 'กรุณาระบุจำนวนแถวเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป';
+          rowCountError.classList.remove('hidden');
+          isValid = false;
+        } else {
+          rowCountInput.removeAttribute('aria-invalid');
+          rowCountError.textContent = '';
+          rowCountError.classList.add('hidden');
+        }
+
+        if (!isValid) {
+          renderColumns();
+          formErrorBanner.textContent = 'กรุณาตรวจสอบข้อมูลที่กรอกไม่ครบถ้วนหรือไม่ถูกต้อง';
+          formErrorBanner.classList.remove('hidden');
+          return false;
+        }
+
+        if (statsMode.enabled && !columns.some((c) => c.type === 'number')) {
+          formErrorBanner.textContent = 'โหมดความสัมพันธ์ทางสถิติต้องมีคอลัมน์ประเภท "ตัวเลข" อย่างน้อย 1 คอลัมน์เพื่อเป็นตัวแปรตาม (Y)';
+          formErrorBanner.classList.remove('hidden');
+          return false;
+        }
+
+        return isValid;
+      }
+
+      function randomStandardNormal() {
+        let u = 0;
+        let v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function randomFromColumn(col) {
+        if (col.type === 'text') {
+          const validItems = col.textValues.map((v) => v.trim()).filter((v) => v !== '');
+          const idx = Math.floor(Math.random() * validItems.length);
+          return validItems[idx];
+        } else {
+          const minNum = Number(col.min);
+          const maxNum = Number(col.max);
+          const hasDecimal = (col.min.includes('.') || col.max.includes('.'));
+
+          if (col.distribution === 'normal') {
+            if (minNum === maxNum) return minNum;
+            const mean = (minNum + maxNum) / 2;
+            const sd = (maxNum - minNum) / 6;
+            let z = randomStandardNormal();
+            while (z < -3 || z > 3) {
+              z = randomStandardNormal();
+            }
+            const raw = Math.min(maxNum, Math.max(minNum, mean + z * sd));
+            if (hasDecimal) {
+              return Number(raw.toFixed(2));
+            }
+            return Math.min(maxNum, Math.max(minNum, Math.round(raw)));
+          }
+
+          if (hasDecimal) {
+            const val = Math.random() * (maxNum - minNum) + minNum;
+            return Number(val.toFixed(2));
+          }
+          return Math.floor(Math.random() * (maxNum - minNum + 1)) + minNum;
+        }
+      }
+
+      function standardizeArray(arr) {
+        const n = arr.length;
+        const mean = arr.reduce((a, b) => a + b, 0) / Math.max(1, n);
+        const variance = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, n - 1);
+        const sd = Math.sqrt(variance) || 1;
+        return {
+          mean,
+          sd,
+          z: arr.map((v) => (v - mean) / sd)
+        };
+      }
+
+      function applyZToColumn(colIdx, zScores) {
+        const yCol = columns[colIdx];
+        const yMin = Number(yCol.min);
+        const yMax = Number(yCol.max);
+        const yHasDec = yCol.min.includes('.') || yCol.max.includes('.');
+        const yMid = (yMin + yMax) / 2;
+        const yHalf = (yMax - yMin) / 2;
+        const std = standardizeArray(zScores);
+
+        for (let r = 0; r < zScores.length; r++) {
+          const z = std.z[r];
+          const scaled = yMid + Math.max(-1, Math.min(1, z / 2.6)) * yHalf;
+          if (yHasDec) {
+            generatedDataset[r][colIdx] = Number(Math.min(yMax, Math.max(yMin, scaled)).toFixed(2));
+          } else {
+            generatedDataset[r][colIdx] = Math.min(yMax, Math.max(yMin, Math.round(scaled)));
+          }
+        }
+      }
+
+      function generateDataset() {
+        const totalRows = Number(rowCountInput.value.trim());
+        generatedHeaders = columns.map((c) => c.name.trim());
+        generatedColumnTypes = columns.map((c) => c.type);
+        generatedDataset = [];
+
+        for (let r = 0; r < totalRows; r++) {
+          generatedDataset.push(columns.map((col) => randomFromColumn(col)));
+        }
+
+        if (!statsMode.enabled) {
+          statsSummaryBox.classList.add('hidden');
+          statsSummaryBox.innerHTML = '';
+          return;
+        }
+
+        const groupYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.yColId) && c.type === 'number');
+        const tTestCols = [];
+        const anovaCols = [];
+        columns.forEach((c, idx) => {
+          if (c.type !== 'text') return;
+          const groups = Array.from(new Set(c.textValues.map((v) => v.trim()).filter((v) => v !== '')));
+          if (groups.length === 2) {
+            const pref = statsMode.tTestVars[String(c.id)];
+            if (!pref || pref.enabled) {
+              tTestCols.push({ idx, groups, sig: pref ? pref.sig !== false : true });
+            }
+          } else if (groups.length >= 3) {
+            const pref = statsMode.anovaVars[String(c.id)];
+            if (!pref || pref.enabled) {
+              anovaCols.push({ idx, groups, sig: pref ? pref.sig !== false : true });
+            }
+          }
+        });
+
+        const corrYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.corr.yColId) && c.type === 'number');
+        const corrPredictors = corrYIdx !== -1
+          ? columns
+            .map((c, idx) => {
+              if (c.type !== 'number' || idx === corrYIdx) return null;
+              const pref = statsMode.corr.predictors[String(c.id)];
+              if (pref && !pref.enabled) return null;
+              return {
+                idx,
+                sig: pref ? pref.sig !== false : true
+              };
+            })
+            .filter(Boolean)
+          : [];
+        const corrXIndices = corrPredictors.map((p) => p.idx);
+
+        const mraYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.mra.yColId) && c.type === 'number');
+        const mraPredictors = mraYIdx !== -1
+          ? columns
+            .map((c, idx) => {
+              if (c.type !== 'number' || idx === mraYIdx) return null;
+              const pref = statsMode.mra.predictors[String(c.id)];
+              if (pref && !pref.enabled) return null;
+              return {
+                idx,
+                sig: pref ? pref.sig !== false : true,
+                b: pref ? pref.b : '',
+                beta: pref ? pref.beta : ''
+              };
+            })
+            .filter(Boolean)
+          : [];
+
+        // If Correlation and MRA share the same Y, and there is at least one Sig MRA predictor:
+        // Any variable marked "Sig in Correlation" AND "ไม่ Sig in MRA" (or not in MRA)
+        // is induced to correlate ~0.68 with the Sig MRA signal so it is Sig in Correlation
+        // while having true beta = 0 (ไม่ Sig) in MRA!
+        if (mraYIdx !== -1 && corrYIdx === mraYIdx) {
+          const yColM = columns[mraYIdx];
+          const ySdEstM = ((Number(yColM.max) - Number(yColM.min)) / 5.2) || 1;
+          const sigMraStats = mraPredictors
+            .filter((p) => p.sig)
+            .map((p) => {
+              const std = standardizeArray(generatedDataset.map((row) => row[p.idx]));
+              let weight = 1;
+              const betaNum = parseFloat(p.beta);
+              const bNum = parseFloat(p.b);
+              if (p.beta !== '' && !Number.isNaN(betaNum)) {
+                weight = betaNum;
+              } else if (p.b !== '' && !Number.isNaN(bNum)) {
+                weight = bNum * (std.sd / ySdEstM);
+              }
+              return { z: std.z, weight };
+            })
+            .filter((ps) => ps.weight !== 0);
+
+          if (sigMraStats.length > 0) {
+            const rawSigMra = [];
+            for (let r = 0; r < totalRows; r++) {
+              let s = 0;
+              sigMraStats.forEach((ps) => { s += ps.weight * ps.z[r]; });
+              rawSigMra.push(s);
+            }
+            const zSigMra = standardizeArray(rawSigMra).z;
+
+            corrPredictors.forEach((cp) => {
+              if (!cp.sig) return;
+              const mraMatch = mraPredictors.find((mp) => mp.idx === cp.idx);
+              if (!mraMatch || !mraMatch.sig) {
+                const zIndep = standardizeArray(generatedDataset.map((row) => row[cp.idx])).z;
+                const rho = 0.68;
+                const errW = Math.sqrt(1 - rho * rho);
+                const zCorrInduced = zSigMra.map((zs, r) => rho * zs + errW * zIndep[r]);
+                applyZToColumn(cp.idx, zCorrInduced);
+              }
+            });
+          }
+        }
+
+        // Build group standardized signal from all active Sig t-test & One-Way ANOVA columns
+        let zGroup = null;
+        const activeGroupCols = [
+          ...tTestCols.filter((c) => c.sig),
+          ...anovaCols.filter((c) => c.sig)
+        ];
+        if (groupYIdx !== -1 && activeGroupCols.length > 0) {
+          const rawGroup = new Array(totalRows).fill(0);
+          activeGroupCols.forEach((gc) => {
+            const colScores = [];
+            for (let r = 0; r < totalRows; r++) {
+              const pos = gc.groups.indexOf(generatedDataset[r][gc.idx]);
+              colScores.push((2 * pos) / (gc.groups.length - 1) - 1);
+            }
+            const zCol = standardizeArray(colScores).z;
+            for (let r = 0; r < totalRows; r++) {
+              rawGroup[r] += zCol[r];
+            }
+          });
+          zGroup = standardizeArray(rawGroup).z;
+        }
+
+        const targetYSet = new Set();
+        if (zGroup && groupYIdx !== -1) targetYSet.add(groupYIdx);
+        if (corrYIdx !== -1 && corrXIndices.length > 0) targetYSet.add(corrYIdx);
+        if (mraYIdx !== -1 && mraPredictors.length > 0) targetYSet.add(mraYIdx);
+
+        targetYSet.forEach((yIdx) => {
+          const yCol = columns[yIdx];
+          const yMin = Number(yCol.min);
+          const yMax = Number(yCol.max);
+          const ySdEst = ((yMax - yMin) / 5.2) || 1;
+
+          const hasMra = (yIdx === mraYIdx && mraPredictors.length > 0);
+          const hasCorr = (yIdx === corrYIdx && corrXIndices.length > 0);
+          const hasGroup = (yIdx === groupYIdx && zGroup !== null);
+
+          if (hasMra) {
+            const predStats = mraPredictors.map((p) => {
+              const vals = generatedDataset.map((row) => row[p.idx]);
+              const std = standardizeArray(vals);
+              let weight = 0;
+              if (p.sig) {
+                weight = 1;
+                const betaNum = parseFloat(p.beta);
+                const bNum = parseFloat(p.b);
+                if (p.beta !== '' && !Number.isNaN(betaNum)) {
+                  weight = betaNum;
+                } else if (p.b !== '' && !Number.isNaN(bNum)) {
+                  weight = bNum * (std.sd / ySdEst);
+                }
+              }
+              return { z: std.z, weight };
+            });
+
+            const hasAnySigPred = predStats.some((ps) => ps.weight !== 0);
+            let zFinal;
+
+            if (hasAnySigPred) {
+              const predSignal = [];
+              for (let r = 0; r < totalRows; r++) {
+                let s = 0;
+                predStats.forEach((ps) => { s += ps.weight * ps.z[r]; });
+                predSignal.push(s);
+              }
+              const zPred = standardizeArray(predSignal).z;
+              const combinedSignal = hasGroup
+                ? zPred.map((zp, r) => 0.85 * zp + 0.75 * zGroup[r])
+                : zPred;
+              const zSignal = standardizeArray(combinedSignal).z;
+              const r2Target = statsMode.mra.r2Level === 'high' ? 0.80 : (statsMode.mra.r2Level === 'medium' ? 0.50 : 0.22);
+              const sigW = Math.sqrt(r2Target);
+              const errW = Math.sqrt(1 - r2Target);
+              zFinal = zSignal.map((zs) => sigW * zs + errW * randomStandardNormal());
+            } else if (hasGroup) {
+              const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+              zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
+            } else {
+              zFinal = Array.from({ length: totalRows }, () => randomStandardNormal());
+            }
+            applyZToColumn(yIdx, zFinal);
+          } else if (hasCorr) {
+            const sigCorrPreds = corrPredictors.filter((p) => p.sig);
+            if (sigCorrPreds.length > 0) {
+              const xStds = sigCorrPreds.map((p) => standardizeArray(generatedDataset.map((row) => row[p.idx])).z);
+              const predSignal = [];
+              for (let r = 0; r < totalRows; r++) {
+                let s = 0;
+                xStds.forEach((zx) => { s += zx[r]; });
+                predSignal.push(s);
+              }
+              const zPred = standardizeArray(predSignal).z;
+              const combinedSignal = hasGroup
+                ? zPred.map((zp, r) => 0.85 * zp + 0.75 * zGroup[r])
+                : zPred;
+              const zSignal = standardizeArray(combinedSignal).z;
+              const rTarget = statsMode.corr.rLevel === 'high' ? 0.82 : (statsMode.corr.rLevel === 'medium' ? 0.55 : 0.30);
+              const errW = Math.sqrt(1 - rTarget * rTarget);
+              const zFinal = zSignal.map((zs) => rTarget * zs + errW * randomStandardNormal());
+              applyZToColumn(yIdx, zFinal);
+            } else if (hasGroup) {
+              const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+              const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
+              applyZToColumn(yIdx, zFinal);
+            }
+          } else if (hasGroup) {
+            const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+            const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
+            applyZToColumn(yIdx, zFinal);
+          }
+        });
+
+        renderStatsSummary({
+          groupYIdx,
+          tTestColIndices: tTestCols.map((c) => c.idx),
+          anovaColIndices: anovaCols.map((c) => c.idx),
+          corrYIdx,
+          corrXIndices,
+          mraYIdx,
+          mraXIndices: mraPredictors.map((p) => p.idx)
+        });
+      }
+
+      // Normal CDF & approximate p-value helpers for quick in-app verification
+      function normalCdf(z) {
+        const t = 1 / (1 + 0.2316419 * Math.abs(z));
+        const d = 0.3989423 * Math.exp(-z * z / 2);
+        const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+        return z > 0 ? 1 - p : p;
+      }
+
+      function formatPValue(p) {
+        if (!Number.isFinite(p)) return 'N/A';
+        if (p < 0.001) return '< 0.001';
+        return p.toFixed(3);
+      }
+
+      function solveLinearSystem(A, b) {
+        const n = A.length;
+        const M = A.map((row, i) => [...row, b[i]]);
+        for (let i = 0; i < n; i++) {
+          let maxRow = i;
+          for (let k = i + 1; k < n; k++) {
+            if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+          }
+          [M[i], M[maxRow]] = [M[maxRow], M[i]];
+          if (Math.abs(M[i][i]) < 1e-12) return null;
+          for (let k = i + 1; k < n; k++) {
+            const factor = M[k][i] / M[i][i];
+            for (let j = i; j <= n; j++) {
+              M[k][j] -= factor * M[i][j];
+            }
+          }
+        }
+        const x = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let sum = M[i][n];
+          for (let j = i + 1; j < n; j++) {
+            sum -= M[i][j] * x[j];
+          }
+          x[i] = sum / M[i][i];
+        }
+        return x;
+      }
+
+      function invertMatrix(A) {
+        const n = A.length;
+        const M = A.map((row, i) => [
+          ...row,
+          ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
+        ]);
+        for (let i = 0; i < n; i++) {
+          let maxRow = i;
+          for (let k = i + 1; k < n; k++) {
+            if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+          }
+          [M[i], M[maxRow]] = [M[maxRow], M[i]];
+          if (Math.abs(M[i][i]) < 1e-12) return null;
+          const piv = M[i][i];
+          for (let j = 0; j < 2 * n; j++) M[i][j] /= piv;
+          for (let k = 0; k < n; k++) {
+            if (k === i) continue;
+            const factor = M[k][i];
+            for (let j = 0; j < 2 * n; j++) M[k][j] -= factor * M[i][j];
+          }
+        }
+        return M.map((row) => row.slice(n));
+      }
+
+      function renderStatsSummary(cfg) {
+        const { groupYIdx, tTestColIndices, anovaColIndices, corrYIdx, corrXIndices, mraYIdx, mraXIndices } = cfg;
+        const n = generatedDataset.length;
+        if (n < 5) {
+          statsSummaryBox.classList.add('hidden');
+          return;
+        }
+
+        const items = [];
+
+        // 1a. Independent t-test for every enabled 2-group column
+        if (groupYIdx !== -1 && tTestColIndices && tTestColIndices.length > 0) {
+          tTestColIndices.forEach((tTestColIndex) => {
+            const groupsMap = new Map();
+            generatedDataset.forEach((row) => {
+              const key = row[tTestColIndex];
+              if (!groupsMap.has(key)) groupsMap.set(key, []);
+              groupsMap.get(key).push(row[groupYIdx]);
+            });
+            const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
+            if (groupEntries.length >= 2) {
+              const sorted = groupEntries.sort((a, b) => {
+                const ma = a[1].reduce((s, v) => s + v, 0) / a[1].length;
+                const mb = b[1].reduce((s, v) => s + v, 0) / b[1].length;
+                return ma - mb;
+              });
+              const [, g1] = sorted[0];
+              const [, g2] = sorted[sorted.length - 1];
+              const m1 = g1.reduce((a, b) => a + b, 0) / g1.length;
+              const m2 = g2.reduce((a, b) => a + b, 0) / g2.length;
+              const v1 = g1.reduce((a, b) => a + (b - m1) ** 2, 0) / (g1.length - 1);
+              const v2 = g2.reduce((a, b) => a + (b - m2) ** 2, 0) / (g2.length - 1);
+              const se = Math.sqrt(v1 / g1.length + v2 / g2.length) || 1e-9;
+              const tStat = Math.abs(m1 - m2) / se;
+              const pApprox = 2 * (1 - normalCdf(tStat));
+              const sig = pApprox < 0.05;
+              items.push(
+                `<strong>Independent t-test (${escapeXml(generatedHeaders[tTestColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> t = ${tStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
+                `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
+              );
+            }
+          });
+        }
+
+        // 1b. One-Way ANOVA for every enabled 3+ group column
+        if (groupYIdx !== -1 && anovaColIndices && anovaColIndices.length > 0) {
+          const yValsG = generatedDataset.map((row) => row[groupYIdx]);
+          const yMeanG = yValsG.reduce((a, b) => a + b, 0) / n;
+          anovaColIndices.forEach((anovaColIndex) => {
+            const groupsMap = new Map();
+            generatedDataset.forEach((row) => {
+              const key = row[anovaColIndex];
+              if (!groupsMap.has(key)) groupsMap.set(key, []);
+              groupsMap.get(key).push(row[groupYIdx]);
+            });
+            const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
+            if (groupEntries.length >= 2) {
+              let ssBetween = 0;
+              let ssWithin = 0;
+              let totalN = 0;
+              groupEntries.forEach(([, arr]) => {
+                const gm = arr.reduce((a, b) => a + b, 0) / arr.length;
+                ssBetween += arr.length * (gm - yMeanG) ** 2;
+                ssWithin += arr.reduce((a, b) => a + (b - gm) ** 2, 0);
+                totalN += arr.length;
+              });
+              const df1 = groupEntries.length - 1;
+              const df2 = Math.max(1, totalN - groupEntries.length);
+              const msBetween = ssBetween / df1;
+              const msWithin = (ssWithin / df2) || 1e-9;
+              const fStat = msBetween / msWithin;
+              const zF = ((Math.pow(fStat, 1 / 3) * (1 - 2 / (9 * df2))) - (1 - 2 / (9 * df1))) /
+                Math.sqrt((2 / (9 * df1)) + Math.pow(fStat, 2 / 3) * (2 / (9 * df2)));
+              const pApprox = 1 - normalCdf(zF);
+              const sig = pApprox < 0.05;
+              items.push(
+                `<strong>One-Way ANOVA (${escapeXml(generatedHeaders[anovaColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> F(${df1}, ${df2}) = ${fStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
+                `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
+              );
+            }
+          });
+        }
+
+        // 2. Pearson Correlation for each selected X <-> corrY
+        if (corrYIdx !== -1 && corrXIndices.length > 0) {
+          const yValsC = generatedDataset.map((row) => row[corrYIdx]);
+          const yMeanC = yValsC.reduce((a, b) => a + b, 0) / n;
+          corrXIndices.forEach((xIdx) => {
+            const xVals = generatedDataset.map((row) => row[xIdx]);
+            const xMean = xVals.reduce((a, b) => a + b, 0) / n;
+            let num = 0;
+            let denX = 0;
+            let denY = 0;
+            for (let i = 0; i < n; i++) {
+              const dx = xVals[i] - xMean;
+              const dy = yValsC[i] - yMeanC;
+              num += dx * dy;
+              denX += dx * dx;
+              denY += dy * dy;
+            }
+            const r = (denX > 0 && denY > 0) ? (num / Math.sqrt(denX * denY)) : 0;
+            const tR = Math.abs(r) * Math.sqrt((n - 2) / Math.max(1e-9, 1 - r * r));
+            const pApprox = 2 * (1 - normalCdf(tR));
+            const sig = pApprox < 0.05;
+            items.push(
+              `<strong>Correlation (${escapeXml(generatedHeaders[xIdx])} ↔ ${escapeXml(generatedHeaders[corrYIdx])}):</strong> R = ${r.toFixed(3)}, p ${formatPValue(pApprox)}` +
+              `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig (ลองเพิ่มจำนวนแถว)'}</span>`
+            );
+          });
+        }
+
+        // 3. Multiple Regression (MRA) with B & Beta
+        if (mraYIdx !== -1 && mraXIndices.length >= 1 && n > mraXIndices.length + 2) {
+          const yValsM = generatedDataset.map((row) => row[mraYIdx]);
+          const yStdM = standardizeArray(yValsM);
+          const p = mraXIndices.length + 1;
+          const XtX = Array.from({ length: p }, () => new Array(p).fill(0));
+          const Xty = new Array(p).fill(0);
+          for (let i = 0; i < n; i++) {
+            const xRow = [1, ...mraXIndices.map((idx) => generatedDataset[i][idx])];
+            for (let j = 0; j < p; j++) {
+              Xty[j] += xRow[j] * yValsM[i];
+              for (let k = 0; k < p; k++) {
+                XtX[j][k] += xRow[j] * xRow[k];
+              }
+            }
+          }
+          const bCoefs = solveLinearSystem(XtX, Xty);
+          if (bCoefs) {
+            let ssRes = 0;
+            let ssTot = 0;
+            for (let i = 0; i < n; i++) {
+              const xRow = [1, ...mraXIndices.map((idx) => generatedDataset[i][idx])];
+              const yHat = bCoefs.reduce((acc, b, j) => acc + b * xRow[j], 0);
+              ssRes += (yValsM[i] - yHat) ** 2;
+              ssTot += (yValsM[i] - yStdM.mean) ** 2;
+            }
+            const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+            const df1 = mraXIndices.length;
+            const df2 = n - p;
+            const fStat = (r2 / df1) / (Math.max(1e-9, 1 - r2) / df2);
+            const zF = ((Math.pow(fStat, 1 / 3) * (1 - 2 / (9 * df2))) - (1 - 2 / (9 * df1))) /
+              Math.sqrt((2 / (9 * df1)) + Math.pow(fStat, 2 / 3) * (2 / (9 * df2)));
+            const pApprox = 1 - normalCdf(zF);
+            const sig = pApprox < 0.05;
+
+            const mse = ssRes / Math.max(1, df2);
+            const invXtX = invertMatrix(XtX);
+
+            const coefParts = mraXIndices.map((xIdx, i) => {
+              const bVal = bCoefs[i + 1];
+              const xStd = standardizeArray(generatedDataset.map((row) => row[xIdx]));
+              const betaVal = bVal * (xStd.sd / yStdM.sd);
+              let sigTag = '';
+              if (invXtX) {
+                const se = Math.sqrt(Math.max(1e-12, mse * invXtX[i + 1][i + 1]));
+                const tVal = Math.abs(bVal) / se;
+                const pVal = 2 * (1 - normalCdf(tVal));
+                sigTag = pVal < 0.05
+                  ? ` <span style="color:#166534;font-weight:600;">(p ${formatPValue(pVal)} · Sig)</span>`
+                  : ` <span style="color:#92400e;font-weight:600;">(p ${formatPValue(pVal)} · ไม่ Sig)</span>`;
+              }
+              return `${escapeXml(generatedHeaders[xIdx])}: B=${bVal.toFixed(3)}, β=${betaVal.toFixed(3)}${sigTag}`;
+            }).join(' | ');
+
+            items.push(
+              `<strong>MRA (${escapeXml(generatedHeaders[mraYIdx])}):</strong> R² = ${r2.toFixed(3)}, F(${df1}, ${df2}) = ${fStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
+              `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig (ลองเพิ่มจำนวนแถว)'}</span>` +
+              `<br><span style="color: var(--muted); font-size: 12px;">${coefParts}</span>`
+            );
+          }
+        }
+
+        if (items.length === 0) {
+          statsSummaryBox.classList.add('hidden');
+          statsSummaryBox.innerHTML = '';
+          return;
+        }
+
+        statsSummaryBox.innerHTML =
+          `<p class="stats-summary-title">ผลตรวจสอบนัยสำคัญทางสถิติเบื้องต้น (n = ${n.toLocaleString('th-TH')})</p>` +
+          `<ul class="stats-summary-list">${items.map((html) => `<li>${html}</li>`).join('')}</ul>`;
+        statsSummaryBox.classList.remove('hidden');
+      }
+
+      function renderPreviewTable() {
+        const totalRows = generatedDataset.length;
+        const previewCount = Math.min(10, totalRows);
+        resultsSubtitle.textContent = `แสดงตัวอย่าง ${previewCount.toLocaleString('th-TH')} แถว จากข้อมูลทั้งหมด ${totalRows.toLocaleString('th-TH')} แถว`;
+
+        previewThead.innerHTML = '';
+        const headRow = document.createElement('tr');
+        const indexTh = document.createElement('th');
+        indexTh.className = 'row-index';
+        indexTh.textContent = '#';
+        headRow.appendChild(indexTh);
+
+        generatedHeaders.forEach((header, idx) => {
+          const th = document.createElement('th');
+          if (generatedColumnTypes[idx] === 'number') {
+            th.className = 'num-cell';
+          }
+          th.textContent = header;
+          headRow.appendChild(th);
+        });
+        previewThead.appendChild(headRow);
+
+        previewTbody.innerHTML = '';
+        for (let i = 0; i < previewCount; i++) {
+          const tr = document.createElement('tr');
+          const idxTd = document.createElement('td');
+          idxTd.className = 'row-index';
+          idxTd.textContent = (i + 1).toLocaleString('th-TH');
+          tr.appendChild(idxTd);
+
+          const rowData = generatedDataset[i];
+          rowData.forEach((val, cIdx) => {
+            const td = document.createElement('td');
+            if (generatedColumnTypes[cIdx] === 'number') {
+              td.className = 'num-cell';
+              td.textContent = typeof val === 'number' ? val.toLocaleString('th-TH') : val;
+            } else {
+              td.textContent = val;
+            }
+            tr.appendChild(td);
+          });
+          previewTbody.appendChild(tr);
+        }
+      }
+
+      function escapeXml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+      }
+
+      function colIndexToLetter(index) {
+        let letter = '';
+        let n = index;
+        while (n >= 0) {
+          letter = String.fromCharCode((n % 26) + 65) + letter;
+          n = Math.floor(n / 26) - 1;
+        }
+        return letter;
+      }
+
+      const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[i] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        }
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      function createZipBlob(files, mimeType) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        files.forEach((file) => {
+          const nameBytes = encoder.encode(file.name);
+          const dataBytes = encoder.encode(file.content);
+          const crc = crc32(dataBytes);
+
+          const localHeader = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHeader.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0x5421, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHeader.set(nameBytes, 30);
+
+          localParts.push(localHeader, dataBytes);
+
+          const centralHeader = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(centralHeader.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0x5421, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          centralHeader.set(nameBytes, 46);
+
+          centralParts.push(centralHeader);
+          offset += localHeader.length + dataBytes.length;
+        });
+
+        let centralSize = 0;
+        centralParts.forEach((p) => { centralSize += p.length; });
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: mimeType });
+      }
+
+      function buildXlsxParts(aoa) {
+        const sharedStrings = [];
+        const stringIndexMap = new Map();
+        let totalStringRefs = 0;
+
+        function getStringIndex(val) {
+          const str = String(val);
+          totalStringRefs++;
+          if (stringIndexMap.has(str)) {
+            return stringIndexMap.get(str);
+          }
+          const idx = sharedStrings.length;
+          sharedStrings.push(str);
+          stringIndexMap.set(str, idx);
+          return idx;
+        }
+
+        const rowsXml = aoa.map((row, rIdx) => {
+          const cellsXml = row.map((cell, cIdx) => {
+            const ref = `${colIndexToLetter(cIdx)}${rIdx + 1}`;
+            if (typeof cell === 'number' && Number.isFinite(cell)) {
+              return `<c r="${ref}"><v>${cell}</v></c>`;
+            }
+            const sIdx = getStringIndex(cell);
+            return `<c r="${ref}" t="s"><v>${sIdx}</v></c>`;
+          }).join('');
+          return `<row r="${rIdx + 1}">${cellsXml}</row>`;
+        }).join('');
+
+        const lastCol = colIndexToLetter(Math.max(0, (aoa[0]?.length || 1) - 1));
+        const lastRow = Math.max(1, aoa.length);
+        const dimensionRef = `A1:${lastCol}${lastRow}`;
+
+        const sheetXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          `<dimension ref="${dimensionRef}"/>` +
+          '<sheetViews><sheetView workbookViewId="0"/></sheetViews>' +
+          `<sheetData>${rowsXml}</sheetData>` +
+          '</worksheet>';
+
+        const sharedStringsXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${totalStringRefs}" uniqueCount="${sharedStrings.length}">` +
+          sharedStrings.map((s) => `<si><t xml:space="preserve">${escapeXml(s)}</t></si>`).join('') +
+          '</sst>';
+
+        const stylesXml =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>' +
+          '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+          '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>' +
+          '</styleSheet>';
+
+        return { sheetXml, sharedStringsXml, stylesXml };
+      }
+
+      function downloadExcel() {
+        if (generatedDataset.length === 0) return;
+
+        const aoa = [generatedHeaders, ...generatedDataset];
+        const { sheetXml, sharedStringsXml, stylesXml } = buildXlsxParts(aoa);
+        const files = [
+          {
+            name: '[Content_Types].xml',
+            content:
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+              '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+              '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+              '<Default Extension="xml" ContentType="application/xml"/>' +
+              '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+              '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+              '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+              '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' +
+              '</Types>'
+          },
+          {
+            name: '_rels/.rels',
+            content:
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+              '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+              '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+              '</Relationships>'
+          },
+          {
+            name: 'xl/workbook.xml',
+            content:
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+              '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+              '<sheets><sheet name="Dataset" sheetId="1" r:id="rId1"/></sheets>' +
+              '</workbook>'
+          },
+          {
+            name: 'xl/_rels/workbook.xml.rels',
+            content:
+              '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+              '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+              '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+              '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+              '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>' +
+              '</Relationships>'
+          },
+          {
+            name: 'xl/styles.xml',
+            content: stylesXml
+          },
+          {
+            name: 'xl/sharedStrings.xml',
+            content: sharedStringsXml
+          },
+          {
+            name: 'xl/worksheets/sheet1.xml',
+            content: sheetXml
+          }
+        ];
+
+        const blob = createZipBlob(
+          files,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        );
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dataset.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function handleAddColumn() {
+        const newCol = createDefaultColumn();
+        columns.push(newCol);
+        formErrorBanner.classList.add('hidden');
+        renderColumns();
+        const inputEl = document.getElementById(`col-name-${newCol.id}`);
+        if (inputEl) inputEl.focus();
+      }
+
+      // Event Listeners
+      addColumnBtn.addEventListener('click', handleAddColumn);
+      addColumnBottomBtn.addEventListener('click', handleAddColumn);
+
+      toggleCollapseAllBtn.addEventListener('click', () => {
+        const allCollapsed = columns.every((c) => c.collapsed);
+        columns.forEach((c) => { c.collapsed = !allCollapsed; });
+        renderColumns();
+      });
+
+      statsModeCheckbox.addEventListener('change', (e) => {
+        statsMode.enabled = e.target.checked;
+        if (statsMode.enabled) {
+          statsConfigContainer.classList.remove('hidden');
+          syncStatsSelectors();
+        } else {
+          statsConfigContainer.classList.add('hidden');
+        }
+      });
+
+      statsYSelect.addEventListener('change', (e) => {
+        statsMode.yColId = e.target.value;
+        syncStatsSelectors();
+      });
+
+      function setStrength(level) {
+        statsMode.strength = level;
+        strengthLowBtn.classList.toggle('active', level === 'low');
+        strengthMediumBtn.classList.toggle('active', level === 'medium');
+        strengthHighBtn.classList.toggle('active', level === 'high');
+      }
+
+      function setCorrRLevel(level) {
+        statsMode.corr.rLevel = level;
+        corrRLowBtn.classList.toggle('active', level === 'low');
+        corrRMediumBtn.classList.toggle('active', level === 'medium');
+        corrRHighBtn.classList.toggle('active', level === 'high');
+      }
+
+      function setMraR2Level(level) {
+        statsMode.mra.r2Level = level;
+        mraR2LowBtn.classList.toggle('active', level === 'low');
+        mraR2MediumBtn.classList.toggle('active', level === 'medium');
+        mraR2HighBtn.classList.toggle('active', level === 'high');
+      }
+
+      strengthLowBtn.addEventListener('click', () => setStrength('low'));
+      strengthMediumBtn.addEventListener('click', () => setStrength('medium'));
+      strengthHighBtn.addEventListener('click', () => setStrength('high'));
+
+      corrYSelect.addEventListener('change', (e) => {
+        statsMode.corr.yColId = e.target.value;
+        renderCorrXCheckboxes(columns.filter((c) => c.type === 'number'));
+      });
+
+      corrRLowBtn.addEventListener('click', () => setCorrRLevel('low'));
+      corrRMediumBtn.addEventListener('click', () => setCorrRLevel('medium'));
+      corrRHighBtn.addEventListener('click', () => setCorrRLevel('high'));
+
+      mraYSelect.addEventListener('change', (e) => {
+        statsMode.mra.yColId = e.target.value;
+        renderMraPredictors(columns.filter((c) => c.type === 'number'));
+      });
+
+      mraR2LowBtn.addEventListener('click', () => setMraR2Level('low'));
+      mraR2MediumBtn.addEventListener('click', () => setMraR2Level('medium'));
+      mraR2HighBtn.addEventListener('click', () => setMraR2Level('high'));
+
+      rowCountInput.addEventListener('input', () => {
+        rowCount = rowCountInput.value;
+        const parsed = Number(rowCount.trim());
+        if (rowCount.trim() !== '' && Number.isInteger(parsed) && parsed >= 1) {
+          rowCountInput.removeAttribute('aria-invalid');
+          rowCountError.textContent = '';
+          rowCountError.classList.add('hidden');
+        }
+      });
+
+      processBtn.addEventListener('click', () => {
+        if (!validateForm()) return;
+        generateDataset();
+        renderPreviewTable();
+        criteriaView.classList.add('hidden');
+        resultsView.classList.remove('hidden');
+      });
+
+      backToCriteriaBtn.addEventListener('click', () => {
+        resultsView.classList.add('hidden');
+        criteriaView.classList.remove('hidden');
+      });
+
+      resetCriteriaBtn.addEventListener('click', resetAll);
+      resetResultsBtn.addEventListener('click', resetAll);
+      downloadExcelBtn.addEventListener('click', downloadExcel);
+
+      // Initialize with 3 default columns
+      resetAll();
+    })();
+  </script>
+</body>
+</html>
