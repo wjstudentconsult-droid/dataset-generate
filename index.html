@@ -276,6 +276,43 @@
       margin-top: var(--space-3);
       display: flex;
       justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .subitems-builder-panel {
+      margin-top: var(--space-3);
+      padding: var(--space-4);
+      border: 1px solid #bae6fd;
+      background: #f0f9ff;
+      border-radius: var(--radius-sm);
+    }
+
+    .subitems-builder-title {
+      margin: 0 0 var(--space-3);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+
+    .subitems-builder-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    @media (min-width: 640px) {
+      .subitems-builder-grid {
+        grid-template-columns: 1.2fr 120px 140px 1fr;
+        align-items: end;
+      }
+    }
+
+    .subitems-builder-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
     }
 
     .column-body-footer {
@@ -891,6 +928,38 @@
       <div id="columns-container" class="columns-list"></div>
       <div id="add-column-footer" class="add-column-footer">
         <button type="button" id="add-column-bottom-btn" class="btn btn-secondary">+ เพิ่มคอลัมน์</button>
+        <button type="button" id="open-subitems-btn" class="btn btn-secondary">+ สร้างข้อย่อย (Rating Scale)</button>
+        <button type="button" id="add-computed-btn" class="btn btn-secondary">+ สร้างคะแนนรวม / เฉลี่ย</button>
+      </div>
+
+      <div id="subitems-builder-panel" class="subitems-builder-panel hidden">
+        <h3 class="subitems-builder-title">สร้างข้อย่อยแบบชุด (Rating Scale)</h3>
+        <div class="subitems-builder-grid">
+          <div class="field">
+            <label for="subitems-prefix-input">ชื่อหลัก / คำนำหน้าข้อย่อย</label>
+            <input type="text" id="subitems-prefix-input" placeholder="เช่น Q1 หรือ ความพึงพอใจ">
+          </div>
+          <div class="field">
+            <label for="subitems-count-input">จำนวนข้อย่อย</label>
+            <input type="number" id="subitems-count-input" min="1" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="subitems-range-input">ช่วงคะแนน</label>
+            <input type="text" id="subitems-range-input" value="1-5" placeholder="เช่น 1-5">
+          </div>
+          <div class="field">
+            <span class="field-label">การกระจายตัว</span>
+            <div class="type-toggle" role="group" aria-label="การกระจายตัวของข้อย่อย">
+              <button type="button" id="subitems-dist-uniform-btn" class="type-btn">ไม่เป็นเส้นโค้งปกติ</button>
+              <button type="button" id="subitems-dist-normal-btn" class="type-btn active">เส้นโค้งปกติ</button>
+            </div>
+          </div>
+        </div>
+        <p id="subitems-error" class="error-text hidden" style="margin-top: 8px;"></p>
+        <div class="subitems-builder-actions">
+          <button type="button" id="cancel-subitems-btn" class="btn btn-secondary btn-sm">ยกเลิก</button>
+          <button type="button" id="confirm-subitems-btn" class="btn btn-primary btn-sm">สร้างข้อย่อย</button>
+        </div>
       </div>
 
       <div class="divider"></div>
@@ -917,13 +986,13 @@
           <div class="stats-subcard">
             <h3 class="stats-subcard-title">เปรียบเทียบค่าเฉลี่ย (t-test / One-Way ANOVA)</h3>
             <div class="stats-subgrid">
-              <div class="field">
-                <label for="stats-y-select">ตัวแปรตาม (Y - คอลัมน์ตัวเลข)</label>
-                <select id="stats-y-select"></select>
+              <div class="field" style="grid-column: 1 / -1;">
+                <span class="field-label">ตัวแปรตาม (Y - เลือกได้หลายคอลัมน์ ทั้งตัวเลขและคะแนนรวม/เฉลี่ย)</span>
+                <div id="stats-y-container" class="x-check-list" style="flex-direction: row; flex-wrap: wrap;"></div>
               </div>
-              <div class="field">
+              <div class="field" style="grid-column: 1 / -1;">
                 <span class="field-label">ระดับนัยสำคัญ (Significant)</span>
-                <div class="type-toggle three-cols" role="group" aria-label="ระดับความแรงของความแตกต่างกลุ่ม">
+                <div class="type-toggle three-cols" style="max-width: 320px;" role="group" aria-label="ระดับความแรงของความแตกต่างกลุ่ม">
                   <button type="button" id="strength-low-btn" class="type-btn">ต่ำ</button>
                   <button type="button" id="strength-medium-btn" class="type-btn">กลาง</button>
                   <button type="button" id="strength-high-btn" class="type-btn active">สูง</button>
@@ -1034,7 +1103,7 @@
       let generatedColumnTypes = [];
       let statsMode = {
         enabled: false,
-        yColId: '',
+        yColIds: {},
         tTestVars: {},
         anovaVars: {},
         strength: 'high',
@@ -1056,6 +1125,18 @@
       const addColumnBtn = document.getElementById('add-column-btn');
       const addColumnFooter = document.getElementById('add-column-footer');
       const addColumnBottomBtn = document.getElementById('add-column-bottom-btn');
+      const openSubitemsBtn = document.getElementById('open-subitems-btn');
+      const addComputedBtn = document.getElementById('add-computed-btn');
+      const subitemsBuilderPanel = document.getElementById('subitems-builder-panel');
+      const subitemsPrefixInput = document.getElementById('subitems-prefix-input');
+      const subitemsCountInput = document.getElementById('subitems-count-input');
+      const subitemsRangeInput = document.getElementById('subitems-range-input');
+      const subitemsDistUniformBtn = document.getElementById('subitems-dist-uniform-btn');
+      const subitemsDistNormalBtn = document.getElementById('subitems-dist-normal-btn');
+      const subitemsError = document.getElementById('subitems-error');
+      const cancelSubitemsBtn = document.getElementById('cancel-subitems-btn');
+      const confirmSubitemsBtn = document.getElementById('confirm-subitems-btn');
+      let subitemsDist = 'normal';
       const toggleCollapseAllBtn = document.getElementById('toggle-collapse-all-btn');
       const rowCountInput = document.getElementById('row-count-input');
       const rowCountError = document.getElementById('row-count-error');
@@ -1070,7 +1151,7 @@
       const previewTbody = document.getElementById('preview-tbody');
       const statsModeCheckbox = document.getElementById('stats-mode-checkbox');
       const statsConfigContainer = document.getElementById('stats-config-container');
-      const statsYSelect = document.getElementById('stats-y-select');
+      const statsYContainer = document.getElementById('stats-y-container');
       const tTestVarsContainer = document.getElementById('ttest-vars-container');
       const anovaVarsContainer = document.getElementById('anova-vars-container');
       const strengthLowBtn = document.getElementById('strength-low-btn');
@@ -1088,19 +1169,32 @@
       const mraR2HighBtn = document.getElementById('mra-r2-high-btn');
       const statsSummaryBox = document.getElementById('stats-summary-box');
 
-      function createDefaultColumn() {
+      function createDefaultColumn(typeOverride) {
         return {
           id: nextColId++,
           name: '',
-          type: 'text',
+          type: typeOverride || 'text',
+          role: 'none',
           distribution: 'uniform',
           collapsed: false,
           textValues: [''],
           rangeText: '',
           min: '',
           max: '',
+          calcMode: 'mean',
+          sourceColIds: [],
           errors: {}
         };
+      }
+
+      function getUsedComputedSourceIds(excludeColId) {
+        const used = new Set();
+        columns.forEach((c) => {
+          if (c.type === 'computed' && c.id !== excludeColId) {
+            (c.sourceColIds || []).forEach((id) => used.add(String(id)));
+          }
+        });
+        return used;
       }
 
       function parseNumberRange(str) {
@@ -1114,13 +1208,27 @@
         return { minStr, maxStr, minNum, maxNum };
       }
 
+      function getValidComputedSources(col) {
+        const validNumIds = new Set(columns.filter((c) => c.type === 'number').map((c) => String(c.id)));
+        return (col.sourceColIds || []).filter((id) => validNumIds.has(String(id)));
+      }
+
       function isColumnComplete(col) {
         if (col.name.trim() === '') return false;
         if (col.type === 'text') {
           return col.textValues.some((v) => v.trim() !== '');
         }
+        if (col.type === 'computed') {
+          return getValidComputedSources(col).length >= 1;
+        }
         const parsed = parseNumberRange(col.rangeText);
         return parsed !== null && parsed.minNum <= parsed.maxNum;
+      }
+
+      function getRoleSuffix(col) {
+        if (col.role === 'iv') return ' · ตัวแปรอิสระ';
+        if (col.role === 'dv') return ' · ตัวแปรตาม';
+        return '';
       }
 
       function getColumnSummaryText(col) {
@@ -1128,10 +1236,15 @@
           const count = col.textValues.filter((v) => v.trim() !== '').length;
           return `ตัวอักษร (${count} รายการ)`;
         }
+        if (col.type === 'computed') {
+          const count = getValidComputedSources(col).length;
+          const modeLabel = col.calcMode === 'sum' ? 'คะแนนรวม' : 'คะแนนเฉลี่ย';
+          return `${modeLabel} (จาก ${count} คอลัมน์)${getRoleSuffix(col)}`;
+        }
         const parsed = parseNumberRange(col.rangeText);
         const rangeStr = parsed ? `${parsed.minStr}–${parsed.maxStr}` : 'ยังไม่ระบุช่วง';
         const distStr = col.distribution === 'normal' ? 'เส้นโค้งปกติ' : 'ไม่เป็นเส้นโค้งปกติ';
-        return `ตัวเลข (${rangeStr}, ${distStr})`;
+        return `ตัวเลข (${rangeStr}, ${distStr})${getRoleSuffix(col)}`;
       }
 
       function updateCollapseAllButton() {
@@ -1264,15 +1377,15 @@
         return '';
       }
 
-      function renderCorrXCheckboxes(numCols) {
+      function renderCorrXCheckboxes(ivCols) {
         corrXContainer.innerHTML = '';
-        const candidateCols = numCols.filter((c) => String(c.id) !== String(statsMode.corr.yColId));
+        const candidateCols = ivCols.filter((c) => String(c.id) !== String(statsMode.corr.yColId));
         if (!statsMode.corr.yColId || candidateCols.length === 0) {
           const note = document.createElement('p');
           note.className = 'stats-note';
           note.textContent = !statsMode.corr.yColId
             ? 'เลือกตัวแปรตาม (Y) สำหรับ Correlation ก่อน'
-            : 'ต้องมีคอลัมน์ตัวเลขอย่างน้อย 2 คอลัมน์เพื่อเลือกตัวแปรอิสระ (X)';
+            : 'ยังไม่มีคอลัมน์ที่กำหนดบทบาทเป็น "ตัวแปรอิสระ"';
           corrXContainer.appendChild(note);
           return;
         }
@@ -1295,15 +1408,16 @@
           cb.type = 'checkbox';
           cb.checked = pred.enabled;
 
+          const baseName = c.name.trim() || `คอลัมน์ที่ ${idx}`;
           const span = document.createElement('span');
-          span.textContent = c.name.trim() || `คอลัมน์ที่ ${idx}`;
+          span.textContent = c.type === 'computed' ? `${baseName} (รวม/เฉลี่ย)` : baseName;
           checkLabel.appendChild(cb);
           checkLabel.appendChild(span);
 
           const sigToggle = document.createElement('div');
           sigToggle.className = 'mra-sig-toggle';
           sigToggle.setAttribute('role', 'group');
-          sigToggle.setAttribute('aria-label', `เลือก Sig หรือไม่ Sig สำหรับ Correlation ของ ${span.textContent}`);
+          sigToggle.setAttribute('aria-label', `เลือก Sig หรือไม่ Sig สำหรับ Correlation ของ ${baseName}`);
 
           const sigBtn = document.createElement('button');
           sigBtn.type = 'button';
@@ -1348,15 +1462,15 @@
         });
       }
 
-      function renderMraPredictors(numCols) {
+      function renderMraPredictors(ivCols) {
         mraXContainer.innerHTML = '';
-        const candidateCols = numCols.filter((c) => String(c.id) !== String(statsMode.mra.yColId));
+        const candidateCols = ivCols.filter((c) => String(c.id) !== String(statsMode.mra.yColId));
         if (!statsMode.mra.yColId || candidateCols.length === 0) {
           const note = document.createElement('p');
           note.className = 'stats-note';
           note.textContent = !statsMode.mra.yColId
             ? 'เลือกตัวแปรตาม (Y) สำหรับ MRA ก่อน'
-            : 'ต้องมีคอลัมน์ตัวเลขอย่างน้อย 2 คอลัมน์เพื่อเลือกตัวแปรอิสระ (X₁, X₂, ...)';
+            : 'ยังไม่มีคอลัมน์ที่กำหนดบทบาทเป็น "ตัวแปรอิสระ"';
           mraXContainer.appendChild(note);
           return;
         }
@@ -1380,8 +1494,9 @@
           cb.type = 'checkbox';
           cb.checked = pred.enabled;
 
+          const baseName = c.name.trim() || `คอลัมน์ที่ ${idx}`;
           const nameSpan = document.createElement('span');
-          nameSpan.textContent = c.name.trim() || `คอลัมน์ที่ ${idx}`;
+          nameSpan.textContent = c.type === 'computed' ? `${baseName} (รวม/เฉลี่ย)` : baseName;
           checkLabel.appendChild(cb);
           checkLabel.appendChild(nameSpan);
 
@@ -1468,12 +1583,53 @@
         });
       }
 
+      function isNumericLike(col) {
+        return col.type === 'number' || col.type === 'computed';
+      }
+
+      function renderGroupYCheckboxes(dvCols) {
+        statsYContainer.innerHTML = '';
+        if (dvCols.length === 0) {
+          const note = document.createElement('p');
+          note.className = 'stats-note';
+          note.textContent = 'ยังไม่มีคอลัมน์ที่กำหนดบทบาทเป็น "ตัวแปรตาม" (กรุณาเลือกบทบาท "ตัวแปรตาม" ในคอลัมน์ตัวเลขหรือรวม/เฉลี่ย)';
+          statsYContainer.appendChild(note);
+          return;
+        }
+
+        dvCols.forEach((c) => {
+          const idStr = String(c.id);
+          const idx = columns.indexOf(c) + 1;
+          if (typeof statsMode.yColIds[idStr] !== 'boolean') {
+            statsMode.yColIds[idStr] = true;
+          }
+          const chip = document.createElement('label');
+          chip.className = 'x-check-chip';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = statsMode.yColIds[idStr];
+          cb.addEventListener('change', (e) => {
+            statsMode.yColIds[idStr] = e.target.checked;
+          });
+
+          const span = document.createElement('span');
+          const baseName = c.name.trim() || `คอลัมน์ที่ ${idx}`;
+          span.textContent = c.type === 'computed' ? `${baseName} (รวม/เฉลี่ย)` : baseName;
+
+          chip.appendChild(cb);
+          chip.appendChild(span);
+          statsYContainer.appendChild(chip);
+        });
+      }
+
       function syncStatsSelectors() {
-        const numCols = columns.filter((c) => c.type === 'number');
+        const dvCols = columns.filter((c) => isNumericLike(c) && c.role === 'dv');
+        const ivCols = columns.filter((c) => isNumericLike(c) && c.role === 'iv');
         const textCols = columns.filter((c) => c.type === 'text');
 
-        // Sync t-test/ANOVA Y select
-        statsMode.yColId = populateNumericYSelect(statsYSelect, numCols, statsMode.yColId, null);
+        // Sync t-test/ANOVA Y checkboxes (only columns marked as ตัวแปรตาม)
+        renderGroupYCheckboxes(dvCols);
 
         // Auto-detect text columns with 2 groups (t-test) vs 3+ groups (One-Way ANOVA)
         const tTestCandidates = [];
@@ -1500,23 +1656,23 @@
           'ยังไม่มีคอลัมน์ตัวอักษรที่มี 3 กลุ่มขึ้นไป (One-Way ANOVA ต้องมีข้อมูล 3 กลุ่มขึ้นไป)'
         );
 
-        // Sync Correlation Y & X
+        // Sync Correlation Y (dvCols) & X (ivCols)
         statsMode.corr.yColId = populateNumericYSelect(
           corrYSelect,
-          numCols,
+          dvCols,
           statsMode.corr.yColId,
           'ไม่ใช้ (ข้าม Correlation)'
         );
-        renderCorrXCheckboxes(numCols);
+        renderCorrXCheckboxes(ivCols);
 
-        // Sync MRA Y & X (with B / Beta)
+        // Sync MRA Y (dvCols) & X (ivCols)
         statsMode.mra.yColId = populateNumericYSelect(
           mraYSelect,
-          numCols,
+          dvCols,
           statsMode.mra.yColId,
           'ไม่ใช้ (ข้าม MRA)'
         );
-        renderMraPredictors(numCols);
+        renderMraPredictors(ivCols);
       }
 
       function resetAll() {
@@ -1533,7 +1689,7 @@
         formErrorBanner.classList.add('hidden');
         statsMode = {
           enabled: false,
-          yColId: '',
+          yColIds: {},
           tTestVars: {},
           anovaVars: {},
           strength: 'high',
@@ -1737,7 +1893,7 @@
           typeLabel.textContent = 'รูปแบบข้อมูล';
 
           const toggle = document.createElement('div');
-          toggle.className = 'type-toggle';
+          toggle.className = 'type-toggle three-cols';
           toggle.setAttribute('role', 'group');
           toggle.setAttribute('aria-label', `รูปแบบข้อมูลสำหรับคอลัมน์ที่ ${index + 1}`);
 
@@ -1766,8 +1922,27 @@
             }
           });
 
+          const computedTypeBtn = document.createElement('button');
+          computedTypeBtn.type = 'button';
+          computedTypeBtn.className = `type-btn${col.type === 'computed' ? ' active' : ''}`;
+          computedTypeBtn.textContent = 'รวม/เฉลี่ย';
+          computedTypeBtn.addEventListener('click', () => {
+            if (col.type !== 'computed') {
+              col.type = 'computed';
+              col.errors = {};
+              if (col.sourceColIds.length === 0) {
+                const usedIds = getUsedComputedSourceIds(col.id);
+                col.sourceColIds = columns
+                  .filter((c) => c.type === 'number' && !usedIds.has(String(c.id)))
+                  .map((c) => String(c.id));
+              }
+              renderColumns();
+            }
+          });
+
           toggle.appendChild(textTypeBtn);
           toggle.appendChild(numTypeBtn);
+          toggle.appendChild(computedTypeBtn);
           typeField.appendChild(typeLabel);
           typeField.appendChild(toggle);
 
@@ -1859,6 +2034,112 @@
 
             optField.appendChild(addTextBtn);
             configBox.appendChild(optField);
+          } else if (col.type === 'computed') {
+            const modeField = document.createElement('div');
+            modeField.className = 'field';
+            modeField.style.maxWidth = '320px';
+
+            const modeLabel = document.createElement('span');
+            modeLabel.className = 'field-label';
+            modeLabel.textContent = 'รูปแบบการคำนวณ';
+
+            const modeToggle = document.createElement('div');
+            modeToggle.className = 'type-toggle';
+            modeToggle.setAttribute('role', 'group');
+            modeToggle.setAttribute('aria-label', `รูปแบบการคำนวณสำหรับคอลัมน์ที่ ${index + 1}`);
+
+            const meanBtn = document.createElement('button');
+            meanBtn.type = 'button';
+            meanBtn.className = `type-btn${col.calcMode !== 'sum' ? ' active' : ''}`;
+            meanBtn.textContent = 'คะแนนเฉลี่ย (Mean)';
+            meanBtn.addEventListener('click', () => {
+              if (col.calcMode !== 'mean') {
+                col.calcMode = 'mean';
+                renderColumns();
+              }
+            });
+
+            const sumBtn = document.createElement('button');
+            sumBtn.type = 'button';
+            sumBtn.className = `type-btn${col.calcMode === 'sum' ? ' active' : ''}`;
+            sumBtn.textContent = 'คะแนนรวม (Sum)';
+            sumBtn.addEventListener('click', () => {
+              if (col.calcMode !== 'sum') {
+                col.calcMode = 'sum';
+                renderColumns();
+              }
+            });
+
+            modeToggle.appendChild(meanBtn);
+            modeToggle.appendChild(sumBtn);
+            modeField.appendChild(modeLabel);
+            modeField.appendChild(modeToggle);
+            configBox.appendChild(modeField);
+
+            const srcField = document.createElement('div');
+            srcField.className = 'field';
+            srcField.style.marginTop = '12px';
+
+            const srcLabel = document.createElement('span');
+            srcLabel.className = 'field-label';
+            srcLabel.textContent = 'เลือกคอลัมน์ตัวเลข (ข้อย่อย) ที่นำมาคำนวณ';
+            srcField.appendChild(srcLabel);
+
+            const usedIds = getUsedComputedSourceIds(col.id);
+            const numCols = columns.filter((c) => c.type === 'number' && !usedIds.has(String(c.id)));
+            if (numCols.length === 0) {
+              const note = document.createElement('p');
+              note.className = 'stats-note';
+              note.textContent = columns.some((c) => c.type === 'number')
+                ? 'คอลัมน์ตัวเลขทั้งหมดถูกนำไปใช้ในคะแนนรวม/เฉลี่ยอื่นแล้ว'
+                : 'ยังไม่มีคอลัมน์ตัวเลข กรุณาเพิ่มคอลัมน์ตัวเลขหรือข้อย่อย Rating Scale ก่อน';
+              srcField.appendChild(note);
+            } else {
+              const chipList = document.createElement('div');
+              chipList.style.display = 'flex';
+              chipList.style.flexWrap = 'wrap';
+              chipList.style.gap = '8px';
+
+              numCols.forEach((nc) => {
+                const ncIdx = columns.indexOf(nc) + 1;
+                const ncIdStr = String(nc.id);
+                const chip = document.createElement('label');
+                chip.className = 'x-check-chip';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = (col.sourceColIds || []).includes(ncIdStr);
+                cb.addEventListener('change', (e) => {
+                  if (!col.sourceColIds) col.sourceColIds = [];
+                  if (e.target.checked) {
+                    if (!col.sourceColIds.includes(ncIdStr)) col.sourceColIds.push(ncIdStr);
+                  } else {
+                    col.sourceColIds = col.sourceColIds.filter((id) => id !== ncIdStr);
+                  }
+                  refreshCardState();
+                  if (col.errors.sources && getValidComputedSources(col).length >= 1) {
+                    delete col.errors.sources;
+                    const errEl = srcField.querySelector('.error-text');
+                    if (errEl) errEl.remove();
+                  }
+                });
+
+                const span = document.createElement('span');
+                span.textContent = nc.name.trim() || `คอลัมน์ที่ ${ncIdx}`;
+                chip.appendChild(cb);
+                chip.appendChild(span);
+                chipList.appendChild(chip);
+              });
+              srcField.appendChild(chipList);
+            }
+
+            if (col.errors.sources) {
+              const err = document.createElement('p');
+              err.className = 'error-text';
+              err.textContent = col.errors.sources;
+              srcField.appendChild(err);
+            }
+            configBox.appendChild(srcField);
           } else {
             const rangeField = document.createElement('div');
             rangeField.className = 'field';
@@ -1948,6 +2229,62 @@
             configBox.appendChild(distField);
           }
 
+          if (col.type === 'number' || col.type === 'computed') {
+            const roleField = document.createElement('div');
+            roleField.className = 'field';
+            roleField.style.marginTop = '12px';
+
+            const roleLabel = document.createElement('span');
+            roleLabel.className = 'field-label';
+            roleLabel.textContent = 'บทบาทตัวแปร (สำหรับวิเคราะห์สถิติ t-test / ANOVA / Correlation / MRA)';
+
+            const roleToggle = document.createElement('div');
+            roleToggle.className = 'type-toggle three-cols';
+            roleToggle.style.maxWidth = '380px';
+            roleToggle.setAttribute('role', 'group');
+            roleToggle.setAttribute('aria-label', `บทบาทตัวแปรสำหรับคอลัมน์ที่ ${index + 1}`);
+
+            const ivBtn = document.createElement('button');
+            ivBtn.type = 'button';
+            ivBtn.className = `type-btn${col.role === 'iv' ? ' active' : ''}`;
+            ivBtn.textContent = 'ตัวแปรอิสระ';
+            ivBtn.addEventListener('click', () => {
+              if (col.role !== 'iv') {
+                col.role = 'iv';
+                renderColumns();
+              }
+            });
+
+            const dvBtn = document.createElement('button');
+            dvBtn.type = 'button';
+            dvBtn.className = `type-btn${col.role === 'dv' ? ' active' : ''}`;
+            dvBtn.textContent = 'ตัวแปรตาม';
+            dvBtn.addEventListener('click', () => {
+              if (col.role !== 'dv') {
+                col.role = 'dv';
+                renderColumns();
+              }
+            });
+
+            const noneBtn = document.createElement('button');
+            noneBtn.type = 'button';
+            noneBtn.className = `type-btn${(!col.role || col.role === 'none') ? ' active' : ''}`;
+            noneBtn.textContent = 'ไม่ใช่ทั้งสอง';
+            noneBtn.addEventListener('click', () => {
+              if (col.role !== 'none') {
+                col.role = 'none';
+                renderColumns();
+              }
+            });
+
+            roleToggle.appendChild(ivBtn);
+            roleToggle.appendChild(dvBtn);
+            roleToggle.appendChild(noneBtn);
+            roleField.appendChild(roleLabel);
+            roleField.appendChild(roleToggle);
+            configBox.appendChild(roleField);
+          }
+
           body.appendChild(configBox);
           body.appendChild(bodyFooter);
           card.appendChild(body);
@@ -1977,6 +2314,11 @@
             const validItems = col.textValues.map((v) => v.trim()).filter((v) => v !== '');
             if (validItems.length === 0) {
               col.errors.textValues = 'กรุณากรอกตัวอักษรอย่างน้อย 1 รายการ';
+              isValid = false;
+            }
+          } else if (col.type === 'computed') {
+            if (getValidComputedSources(col).length === 0) {
+              col.errors.sources = 'กรุณาเลือกคอลัมน์ตัวเลขอย่างน้อย 1 คอลัมน์';
               isValid = false;
             }
           } else {
@@ -2014,8 +2356,8 @@
           return false;
         }
 
-        if (statsMode.enabled && !columns.some((c) => c.type === 'number')) {
-          formErrorBanner.textContent = 'โหมดความสัมพันธ์ทางสถิติต้องมีคอลัมน์ประเภท "ตัวเลข" อย่างน้อย 1 คอลัมน์เพื่อเป็นตัวแปรตาม (Y)';
+        if (statsMode.enabled && !columns.some((c) => isNumericLike(c))) {
+          formErrorBanner.textContent = 'โหมดความสัมพันธ์ทางสถิติต้องมีคอลัมน์ประเภท "ตัวเลข" หรือ "รวม/เฉลี่ย" อย่างน้อย 1 คอลัมน์';
           formErrorBanner.classList.remove('hidden');
           return false;
         }
@@ -2032,6 +2374,9 @@
       }
 
       function randomFromColumn(col) {
+        if (col.type === 'computed') {
+          return 0;
+        }
         if (col.type === 'text') {
           const validItems = col.textValues.map((v) => v.trim()).filter((v) => v !== '');
           const idx = Math.floor(Math.random() * validItems.length);
@@ -2096,15 +2441,37 @@
         }
       }
 
+      function computeDerivedColumns(totalRows) {
+        columns.forEach((col, colIdx) => {
+          if (col.type !== 'computed') return;
+          const validIds = getValidComputedSources(col);
+          const srcIndices = validIds
+            .map((id) => columns.findIndex((c) => String(c.id) === String(id)))
+            .filter((idx) => idx !== -1);
+          if (srcIndices.length === 0) return;
+
+          for (let r = 0; r < totalRows; r++) {
+            let sum = 0;
+            srcIndices.forEach((sIdx) => {
+              sum += Number(generatedDataset[r][sIdx]) || 0;
+            });
+            const val = col.calcMode === 'sum' ? sum : (sum / srcIndices.length);
+            generatedDataset[r][colIdx] = Number(val.toFixed(2));
+          }
+        });
+      }
+
       function generateDataset() {
         const totalRows = Number(rowCountInput.value.trim());
         generatedHeaders = columns.map((c) => c.name.trim());
-        generatedColumnTypes = columns.map((c) => c.type);
+        generatedColumnTypes = columns.map((c) => (c.type === 'text' ? 'text' : 'number'));
         generatedDataset = [];
 
         for (let r = 0; r < totalRows; r++) {
           generatedDataset.push(columns.map((col) => randomFromColumn(col)));
         }
+
+        computeDerivedColumns(totalRows);
 
         if (!statsMode.enabled) {
           statsSummaryBox.classList.add('hidden');
@@ -2112,7 +2479,10 @@
           return;
         }
 
-        const groupYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.yColId) && c.type === 'number');
+        const groupYIndices = columns
+          .map((c, idx) => (isNumericLike(c) && c.role === 'dv' && statsMode.yColIds[String(c.id)] !== false ? idx : -1))
+          .filter((idx) => idx !== -1);
+        const groupYSet = new Set(groupYIndices);
         const tTestCols = [];
         const anovaCols = [];
         columns.forEach((c, idx) => {
@@ -2131,11 +2501,11 @@
           }
         });
 
-        const corrYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.corr.yColId) && c.type === 'number');
+        const corrYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.corr.yColId) && isNumericLike(c) && c.role === 'dv');
         const corrPredictors = corrYIdx !== -1
           ? columns
             .map((c, idx) => {
-              if (c.type !== 'number' || idx === corrYIdx) return null;
+              if (!isNumericLike(c) || c.role !== 'iv' || idx === corrYIdx) return null;
               const pref = statsMode.corr.predictors[String(c.id)];
               if (pref && !pref.enabled) return null;
               return {
@@ -2147,11 +2517,11 @@
           : [];
         const corrXIndices = corrPredictors.map((p) => p.idx);
 
-        const mraYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.mra.yColId) && c.type === 'number');
+        const mraYIdx = columns.findIndex((c) => String(c.id) === String(statsMode.mra.yColId) && isNumericLike(c) && c.role === 'dv');
         const mraPredictors = mraYIdx !== -1
           ? columns
             .map((c, idx) => {
-              if (c.type !== 'number' || idx === mraYIdx) return null;
+              if (!isNumericLike(c) || c.role !== 'iv' || idx === mraYIdx) return null;
               const pref = statsMode.mra.predictors[String(c.id)];
               if (pref && !pref.enabled) return null;
               return {
@@ -2164,13 +2534,36 @@
             .filter(Boolean)
           : [];
 
+        function getEstimatedSd(colIdx) {
+          const col = columns[colIdx];
+          if (col.type === 'number') {
+            return ((Number(col.max) - Number(col.min)) / 5.2) || 1;
+          }
+          const vals = generatedDataset.map((row) => row[colIdx]);
+          return standardizeArray(vals).sd;
+        }
+
+        function applyZToTargetColumn(colIdx, zScores) {
+          const col = columns[colIdx];
+          if (col.type === 'number') {
+            applyZToColumn(colIdx, zScores);
+          } else if (col.type === 'computed') {
+            getValidComputedSources(col).forEach((srcId) => {
+              const sIdx = columns.findIndex((c) => String(c.id) === String(srcId));
+              if (sIdx !== -1) {
+                const noisyZ = zScores.map((z) => z + 0.15 * randomStandardNormal());
+                applyZToColumn(sIdx, noisyZ);
+              }
+            });
+          }
+        }
+
         // If Correlation and MRA share the same Y, and there is at least one Sig MRA predictor:
         // Any variable marked "Sig in Correlation" AND "ไม่ Sig in MRA" (or not in MRA)
         // is induced to correlate ~0.68 with the Sig MRA signal so it is Sig in Correlation
         // while having true beta = 0 (ไม่ Sig) in MRA!
         if (mraYIdx !== -1 && corrYIdx === mraYIdx) {
-          const yColM = columns[mraYIdx];
-          const ySdEstM = ((Number(yColM.max) - Number(yColM.min)) / 5.2) || 1;
+          const ySdEstM = getEstimatedSd(mraYIdx);
           const sigMraStats = mraPredictors
             .filter((p) => p.sig)
             .map((p) => {
@@ -2204,9 +2597,10 @@
                 const rho = 0.68;
                 const errW = Math.sqrt(1 - rho * rho);
                 const zCorrInduced = zSigMra.map((zs, r) => rho * zs + errW * zIndep[r]);
-                applyZToColumn(cp.idx, zCorrInduced);
+                applyZToTargetColumn(cp.idx, zCorrInduced);
               }
             });
+            computeDerivedColumns(totalRows);
           }
         }
 
@@ -2216,7 +2610,7 @@
           ...tTestCols.filter((c) => c.sig),
           ...anovaCols.filter((c) => c.sig)
         ];
-        if (groupYIdx !== -1 && activeGroupCols.length > 0) {
+        if (groupYIndices.length > 0 && activeGroupCols.length > 0) {
           const rawGroup = new Array(totalRows).fill(0);
           activeGroupCols.forEach((gc) => {
             const colScores = [];
@@ -2232,8 +2626,23 @@
           zGroup = standardizeArray(rawGroup).z;
         }
 
+        const effectiveGroupYSet = new Set();
+        if (zGroup) {
+          groupYIndices.forEach((gIdx) => {
+            const col = columns[gIdx];
+            if (col.type === 'number') {
+              effectiveGroupYSet.add(gIdx);
+            } else if (col.type === 'computed') {
+              getValidComputedSources(col).forEach((srcId) => {
+                const sIdx = columns.findIndex((c) => String(c.id) === String(srcId));
+                if (sIdx !== -1) effectiveGroupYSet.add(sIdx);
+              });
+            }
+          });
+        }
+
         const targetYSet = new Set();
-        if (zGroup && groupYIdx !== -1) targetYSet.add(groupYIdx);
+        effectiveGroupYSet.forEach((idx) => targetYSet.add(idx));
         if (corrYIdx !== -1 && corrXIndices.length > 0) targetYSet.add(corrYIdx);
         if (mraYIdx !== -1 && mraPredictors.length > 0) targetYSet.add(mraYIdx);
 
@@ -2245,7 +2654,7 @@
 
           const hasMra = (yIdx === mraYIdx && mraPredictors.length > 0);
           const hasCorr = (yIdx === corrYIdx && corrXIndices.length > 0);
-          const hasGroup = (yIdx === groupYIdx && zGroup !== null);
+          const hasGroup = (effectiveGroupYSet.has(yIdx) && zGroup !== null);
 
           if (hasMra) {
             const predStats = mraPredictors.map((p) => {
@@ -2290,7 +2699,7 @@
             } else {
               zFinal = Array.from({ length: totalRows }, () => randomStandardNormal());
             }
-            applyZToColumn(yIdx, zFinal);
+            applyZToTargetColumn(yIdx, zFinal);
           } else if (hasCorr) {
             const sigCorrPreds = corrPredictors.filter((p) => p.sig);
             if (sigCorrPreds.length > 0) {
@@ -2309,21 +2718,23 @@
               const rTarget = statsMode.corr.rLevel === 'high' ? 0.82 : (statsMode.corr.rLevel === 'medium' ? 0.55 : 0.30);
               const errW = Math.sqrt(1 - rTarget * rTarget);
               const zFinal = zSignal.map((zs) => rTarget * zs + errW * randomStandardNormal());
-              applyZToColumn(yIdx, zFinal);
+              applyZToTargetColumn(yIdx, zFinal);
             } else if (hasGroup) {
               const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
               const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
-              applyZToColumn(yIdx, zFinal);
+              applyZToTargetColumn(yIdx, zFinal);
             }
           } else if (hasGroup) {
             const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
             const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
-            applyZToColumn(yIdx, zFinal);
+            applyZToTargetColumn(yIdx, zFinal);
           }
         });
 
+        computeDerivedColumns(totalRows);
+
         renderStatsSummary({
-          groupYIdx,
+          groupYIndices,
           tTestColIndices: tTestCols.map((c) => c.idx),
           anovaColIndices: anovaCols.map((c) => c.idx),
           corrYIdx,
@@ -2400,7 +2811,7 @@
       }
 
       function renderStatsSummary(cfg) {
-        const { groupYIdx, tTestColIndices, anovaColIndices, corrYIdx, corrXIndices, mraYIdx, mraXIndices } = cfg;
+        const { groupYIndices, tTestColIndices, anovaColIndices, corrYIdx, corrXIndices, mraYIdx, mraXIndices } = cfg;
         const n = generatedDataset.length;
         if (n < 5) {
           statsSummaryBox.classList.add('hidden');
@@ -2409,76 +2820,80 @@
 
         const items = [];
 
-        // 1a. Independent t-test for every enabled 2-group column
-        if (groupYIdx !== -1 && tTestColIndices && tTestColIndices.length > 0) {
-          tTestColIndices.forEach((tTestColIndex) => {
-            const groupsMap = new Map();
-            generatedDataset.forEach((row) => {
-              const key = row[tTestColIndex];
-              if (!groupsMap.has(key)) groupsMap.set(key, []);
-              groupsMap.get(key).push(row[groupYIdx]);
-            });
-            const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
-            if (groupEntries.length >= 2) {
-              const sorted = groupEntries.sort((a, b) => {
-                const ma = a[1].reduce((s, v) => s + v, 0) / a[1].length;
-                const mb = b[1].reduce((s, v) => s + v, 0) / b[1].length;
-                return ma - mb;
+        // 1a. Independent t-test for every enabled 2-group column x every selected Y
+        if (groupYIndices && groupYIndices.length > 0 && tTestColIndices && tTestColIndices.length > 0) {
+          groupYIndices.forEach((groupYIdx) => {
+            tTestColIndices.forEach((tTestColIndex) => {
+              const groupsMap = new Map();
+              generatedDataset.forEach((row) => {
+                const key = row[tTestColIndex];
+                if (!groupsMap.has(key)) groupsMap.set(key, []);
+                groupsMap.get(key).push(row[groupYIdx]);
               });
-              const [, g1] = sorted[0];
-              const [, g2] = sorted[sorted.length - 1];
-              const m1 = g1.reduce((a, b) => a + b, 0) / g1.length;
-              const m2 = g2.reduce((a, b) => a + b, 0) / g2.length;
-              const v1 = g1.reduce((a, b) => a + (b - m1) ** 2, 0) / (g1.length - 1);
-              const v2 = g2.reduce((a, b) => a + (b - m2) ** 2, 0) / (g2.length - 1);
-              const se = Math.sqrt(v1 / g1.length + v2 / g2.length) || 1e-9;
-              const tStat = Math.abs(m1 - m2) / se;
-              const pApprox = 2 * (1 - normalCdf(tStat));
-              const sig = pApprox < 0.05;
-              items.push(
-                `<strong>Independent t-test (${escapeXml(generatedHeaders[tTestColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> t = ${tStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
-                `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
-              );
-            }
+              const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
+              if (groupEntries.length >= 2) {
+                const sorted = groupEntries.sort((a, b) => {
+                  const ma = a[1].reduce((s, v) => s + v, 0) / a[1].length;
+                  const mb = b[1].reduce((s, v) => s + v, 0) / b[1].length;
+                  return ma - mb;
+                });
+                const [, g1] = sorted[0];
+                const [, g2] = sorted[sorted.length - 1];
+                const m1 = g1.reduce((a, b) => a + b, 0) / g1.length;
+                const m2 = g2.reduce((a, b) => a + b, 0) / g2.length;
+                const v1 = g1.reduce((a, b) => a + (b - m1) ** 2, 0) / (g1.length - 1);
+                const v2 = g2.reduce((a, b) => a + (b - m2) ** 2, 0) / (g2.length - 1);
+                const se = Math.sqrt(v1 / g1.length + v2 / g2.length) || 1e-9;
+                const tStat = Math.abs(m1 - m2) / se;
+                const pApprox = 2 * (1 - normalCdf(tStat));
+                const sig = pApprox < 0.05;
+                items.push(
+                  `<strong>Independent t-test (${escapeXml(generatedHeaders[tTestColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> t = ${tStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
+                  `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
+                );
+              }
+            });
           });
         }
 
-        // 1b. One-Way ANOVA for every enabled 3+ group column
-        if (groupYIdx !== -1 && anovaColIndices && anovaColIndices.length > 0) {
-          const yValsG = generatedDataset.map((row) => row[groupYIdx]);
-          const yMeanG = yValsG.reduce((a, b) => a + b, 0) / n;
-          anovaColIndices.forEach((anovaColIndex) => {
-            const groupsMap = new Map();
-            generatedDataset.forEach((row) => {
-              const key = row[anovaColIndex];
-              if (!groupsMap.has(key)) groupsMap.set(key, []);
-              groupsMap.get(key).push(row[groupYIdx]);
-            });
-            const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
-            if (groupEntries.length >= 2) {
-              let ssBetween = 0;
-              let ssWithin = 0;
-              let totalN = 0;
-              groupEntries.forEach(([, arr]) => {
-                const gm = arr.reduce((a, b) => a + b, 0) / arr.length;
-                ssBetween += arr.length * (gm - yMeanG) ** 2;
-                ssWithin += arr.reduce((a, b) => a + (b - gm) ** 2, 0);
-                totalN += arr.length;
+        // 1b. One-Way ANOVA for every enabled 3+ group column x every selected Y
+        if (groupYIndices && groupYIndices.length > 0 && anovaColIndices && anovaColIndices.length > 0) {
+          groupYIndices.forEach((groupYIdx) => {
+            const yValsG = generatedDataset.map((row) => row[groupYIdx]);
+            const yMeanG = yValsG.reduce((a, b) => a + b, 0) / n;
+            anovaColIndices.forEach((anovaColIndex) => {
+              const groupsMap = new Map();
+              generatedDataset.forEach((row) => {
+                const key = row[anovaColIndex];
+                if (!groupsMap.has(key)) groupsMap.set(key, []);
+                groupsMap.get(key).push(row[groupYIdx]);
               });
-              const df1 = groupEntries.length - 1;
-              const df2 = Math.max(1, totalN - groupEntries.length);
-              const msBetween = ssBetween / df1;
-              const msWithin = (ssWithin / df2) || 1e-9;
-              const fStat = msBetween / msWithin;
-              const zF = ((Math.pow(fStat, 1 / 3) * (1 - 2 / (9 * df2))) - (1 - 2 / (9 * df1))) /
-                Math.sqrt((2 / (9 * df1)) + Math.pow(fStat, 2 / 3) * (2 / (9 * df2)));
-              const pApprox = 1 - normalCdf(zF);
-              const sig = pApprox < 0.05;
-              items.push(
-                `<strong>One-Way ANOVA (${escapeXml(generatedHeaders[anovaColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> F(${df1}, ${df2}) = ${fStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
-                `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
-              );
-            }
+              const groupEntries = Array.from(groupsMap.entries()).filter(([, arr]) => arr.length >= 2);
+              if (groupEntries.length >= 2) {
+                let ssBetween = 0;
+                let ssWithin = 0;
+                let totalN = 0;
+                groupEntries.forEach(([, arr]) => {
+                  const gm = arr.reduce((a, b) => a + b, 0) / arr.length;
+                  ssBetween += arr.length * (gm - yMeanG) ** 2;
+                  ssWithin += arr.reduce((a, b) => a + (b - gm) ** 2, 0);
+                  totalN += arr.length;
+                });
+                const df1 = groupEntries.length - 1;
+                const df2 = Math.max(1, totalN - groupEntries.length);
+                const msBetween = ssBetween / df1;
+                const msWithin = (ssWithin / df2) || 1e-9;
+                const fStat = msBetween / msWithin;
+                const zF = ((Math.pow(fStat, 1 / 3) * (1 - 2 / (9 * df2))) - (1 - 2 / (9 * df1))) /
+                  Math.sqrt((2 / (9 * df1)) + Math.pow(fStat, 2 / 3) * (2 / (9 * df2)));
+                const pApprox = 1 - normalCdf(zF);
+                const sig = pApprox < 0.05;
+                items.push(
+                  `<strong>One-Way ANOVA (${escapeXml(generatedHeaders[anovaColIndex])} → ${escapeXml(generatedHeaders[groupYIdx])}):</strong> F(${df1}, ${df2}) = ${fStat.toFixed(2)}, p ${formatPValue(pApprox)}` +
+                  `<span class="${sig ? 'sig-badge' : 'nsig-badge'}">${sig ? 'Significant (p < 0.05)' : 'ไม่ Sig'}</span>`
+                );
+              }
+            });
           });
         }
 
@@ -2884,6 +3299,88 @@
       addColumnBtn.addEventListener('click', handleAddColumn);
       addColumnBottomBtn.addEventListener('click', handleAddColumn);
 
+      openSubitemsBtn.addEventListener('click', () => {
+        subitemsError.classList.add('hidden');
+        subitemsError.textContent = '';
+        subitemsBuilderPanel.classList.toggle('hidden');
+        if (!subitemsBuilderPanel.classList.contains('hidden')) {
+          subitemsPrefixInput.focus();
+        }
+      });
+
+      cancelSubitemsBtn.addEventListener('click', () => {
+        subitemsBuilderPanel.classList.add('hidden');
+      });
+
+      subitemsDistUniformBtn.addEventListener('click', () => {
+        subitemsDist = 'uniform';
+        subitemsDistUniformBtn.classList.add('active');
+        subitemsDistNormalBtn.classList.remove('active');
+      });
+
+      subitemsDistNormalBtn.addEventListener('click', () => {
+        subitemsDist = 'normal';
+        subitemsDistNormalBtn.classList.add('active');
+        subitemsDistUniformBtn.classList.remove('active');
+      });
+
+      confirmSubitemsBtn.addEventListener('click', () => {
+        const prefix = subitemsPrefixInput.value.trim();
+        const count = Number(subitemsCountInput.value.trim());
+        const parsedRange = parseNumberRange(subitemsRangeInput.value);
+
+        if (!prefix) {
+          subitemsError.textContent = 'กรุณาระบุชื่อหลัก / คำนำหน้าข้อย่อย เช่น Q1';
+          subitemsError.classList.remove('hidden');
+          subitemsPrefixInput.focus();
+          return;
+        }
+        if (!Number.isInteger(count) || count < 1 || count > 100) {
+          subitemsError.textContent = 'กรุณาระบุจำนวนข้อย่อยเป็นจำนวนเต็มระหว่าง 1 ถึง 100';
+          subitemsError.classList.remove('hidden');
+          subitemsCountInput.focus();
+          return;
+        }
+        if (!parsedRange || parsedRange.minNum > parsedRange.maxNum) {
+          subitemsError.textContent = 'กรุณาระบุช่วงคะแนนให้ถูกต้อง เช่น 1-5';
+          subitemsError.classList.remove('hidden');
+          subitemsRangeInput.focus();
+          return;
+        }
+
+        subitemsError.classList.add('hidden');
+        subitemsError.textContent = '';
+
+        for (let i = 1; i <= count; i++) {
+          const itemCol = createDefaultColumn('number');
+          itemCol.name = `${prefix}_${i}`;
+          itemCol.rangeText = `${parsedRange.minStr}-${parsedRange.maxStr}`;
+          itemCol.min = parsedRange.minStr;
+          itemCol.max = parsedRange.maxStr;
+          itemCol.distribution = subitemsDist;
+          itemCol.collapsed = true;
+          columns.push(itemCol);
+        }
+
+        subitemsPrefixInput.value = '';
+        subitemsBuilderPanel.classList.add('hidden');
+        formErrorBanner.classList.add('hidden');
+        renderColumns();
+      });
+
+      addComputedBtn.addEventListener('click', () => {
+        const compCol = createDefaultColumn('computed');
+        const usedIds = getUsedComputedSourceIds(compCol.id);
+        compCol.sourceColIds = columns
+          .filter((c) => c.type === 'number' && !usedIds.has(String(c.id)))
+          .map((c) => String(c.id));
+        columns.push(compCol);
+        formErrorBanner.classList.add('hidden');
+        renderColumns();
+        const inputEl = document.getElementById(`col-name-${compCol.id}`);
+        if (inputEl) inputEl.focus();
+      });
+
       toggleCollapseAllBtn.addEventListener('click', () => {
         const allCollapsed = columns.every((c) => c.collapsed);
         columns.forEach((c) => { c.collapsed = !allCollapsed; });
@@ -2898,11 +3395,6 @@
         } else {
           statsConfigContainer.classList.add('hidden');
         }
-      });
-
-      statsYSelect.addEventListener('change', (e) => {
-        statsMode.yColId = e.target.value;
-        syncStatsSelectors();
       });
 
       function setStrength(level) {
@@ -2932,7 +3424,7 @@
 
       corrYSelect.addEventListener('change', (e) => {
         statsMode.corr.yColId = e.target.value;
-        renderCorrXCheckboxes(columns.filter((c) => c.type === 'number'));
+        renderCorrXCheckboxes(columns.filter((c) => isNumericLike(c) && c.role === 'iv'));
       });
 
       corrRLowBtn.addEventListener('click', () => setCorrRLevel('low'));
@@ -2941,7 +3433,7 @@
 
       mraYSelect.addEventListener('change', (e) => {
         statsMode.mra.yColId = e.target.value;
-        renderMraPredictors(columns.filter((c) => c.type === 'number'));
+        renderMraPredictors(columns.filter((c) => isNumericLike(c) && c.role === 'iv'));
       });
 
       mraR2LowBtn.addEventListener('click', () => setMraR2Level('low'));
