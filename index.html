@@ -2626,35 +2626,21 @@
           zGroup = standardizeArray(rawGroup).z;
         }
 
-        const effectiveGroupYSet = new Set();
-        if (zGroup) {
-          groupYIndices.forEach((gIdx) => {
-            const col = columns[gIdx];
-            if (col.type === 'number') {
-              effectiveGroupYSet.add(gIdx);
-            } else if (col.type === 'computed') {
-              getValidComputedSources(col).forEach((srcId) => {
-                const sIdx = columns.findIndex((c) => String(c.id) === String(srcId));
-                if (sIdx !== -1) effectiveGroupYSet.add(sIdx);
-              });
-            }
-          });
-        }
-
         const targetYSet = new Set();
-        effectiveGroupYSet.forEach((idx) => targetYSet.add(idx));
+        if (zGroup) {
+          groupYIndices.forEach((idx) => targetYSet.add(idx));
+        }
         if (corrYIdx !== -1 && corrXIndices.length > 0) targetYSet.add(corrYIdx);
         if (mraYIdx !== -1 && mraPredictors.length > 0) targetYSet.add(mraYIdx);
 
+        const groupBlendWeight = Math.max(0.85, 0.55 * Math.sqrt(Math.max(1, activeGroupCols.length)));
+
         targetYSet.forEach((yIdx) => {
-          const yCol = columns[yIdx];
-          const yMin = Number(yCol.min);
-          const yMax = Number(yCol.max);
-          const ySdEst = ((yMax - yMin) / 5.2) || 1;
+          const ySdEst = getEstimatedSd(yIdx);
 
           const hasMra = (yIdx === mraYIdx && mraPredictors.length > 0);
           const hasCorr = (yIdx === corrYIdx && corrXIndices.length > 0);
-          const hasGroup = (effectiveGroupYSet.has(yIdx) && zGroup !== null);
+          const hasGroup = (groupYSet.has(yIdx) && zGroup !== null);
 
           if (hasMra) {
             const predStats = mraPredictors.map((p) => {
@@ -2686,15 +2672,15 @@
               }
               const zPred = standardizeArray(predSignal).z;
               const combinedSignal = hasGroup
-                ? zPred.map((zp, r) => 0.85 * zp + 0.75 * zGroup[r])
+                ? zPred.map((zp, r) => 0.85 * zp + groupBlendWeight * zGroup[r])
                 : zPred;
               const zSignal = standardizeArray(combinedSignal).z;
-              const r2Target = statsMode.mra.r2Level === 'high' ? 0.80 : (statsMode.mra.r2Level === 'medium' ? 0.50 : 0.22);
+              const r2Target = statsMode.mra.r2Level === 'high' ? 0.82 : (statsMode.mra.r2Level === 'medium' ? 0.52 : 0.24);
               const sigW = Math.sqrt(r2Target);
               const errW = Math.sqrt(1 - r2Target);
               zFinal = zSignal.map((zs) => sigW * zs + errW * randomStandardNormal());
             } else if (hasGroup) {
-              const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+              const noiseScale = statsMode.strength === 'high' ? 0.15 : (statsMode.strength === 'medium' ? 0.28 : 0.48);
               zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
             } else {
               zFinal = Array.from({ length: totalRows }, () => randomStandardNormal());
@@ -2712,7 +2698,7 @@
               }
               const zPred = standardizeArray(predSignal).z;
               const combinedSignal = hasGroup
-                ? zPred.map((zp, r) => 0.85 * zp + 0.75 * zGroup[r])
+                ? zPred.map((zp, r) => 0.85 * zp + groupBlendWeight * zGroup[r])
                 : zPred;
               const zSignal = standardizeArray(combinedSignal).z;
               const rTarget = statsMode.corr.rLevel === 'high' ? 0.82 : (statsMode.corr.rLevel === 'medium' ? 0.55 : 0.30);
@@ -2720,12 +2706,12 @@
               const zFinal = zSignal.map((zs) => rTarget * zs + errW * randomStandardNormal());
               applyZToTargetColumn(yIdx, zFinal);
             } else if (hasGroup) {
-              const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+              const noiseScale = statsMode.strength === 'high' ? 0.15 : (statsMode.strength === 'medium' ? 0.28 : 0.48);
               const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
               applyZToTargetColumn(yIdx, zFinal);
             }
           } else if (hasGroup) {
-            const noiseScale = statsMode.strength === 'high' ? 0.18 : (statsMode.strength === 'medium' ? 0.35 : 0.60);
+            const noiseScale = statsMode.strength === 'high' ? 0.15 : (statsMode.strength === 'medium' ? 0.28 : 0.48);
             const zFinal = zGroup.map((zg) => zg + noiseScale * randomStandardNormal());
             applyZToTargetColumn(yIdx, zFinal);
           }
